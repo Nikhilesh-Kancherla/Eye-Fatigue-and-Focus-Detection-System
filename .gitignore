@@ -1,0 +1,42 @@
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env/
+.venv/
+env.bak/
+venv.bak/
+
+# Environment Variables
+.env
+.flaskenv
+
+# Data and Logs
+data/
+*.csv
+*.txt
+*.log
+
+# Machine Learning Models (Heavy)
+*.keras
+*.h5
+*.hdf5
+*.tflite
+*.onnx
+
+# Ideas / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project Specific
+error.txt
+evaluation_results.txt
+final_results.txt
+train_log.txt
+training_history.csv

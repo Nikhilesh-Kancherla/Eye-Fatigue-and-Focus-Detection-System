@@ -1,0 +1,3283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusAI - Student Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Marked.js for markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- KaTeX for math formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <style>
+        :root {
+            --primary: #0d9488;
+            --primary-light: #14b8a6;
+            --primary-dark: #0f766e;
+            --primary-bg: #f0fdfa;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --sidebar-active: #0d9488;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --radius: 12px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 260px; background: var(--sidebar-bg); color: #fff;
+            display: flex; flex-direction: column; position: fixed;
+            top: 0; left: 0; bottom: 0; z-index: 100;
+            transition: width 0.3s;
+        }
+        .sidebar-brand {
+            padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar-brand .logo { font-size: 24px; }
+        .sidebar-brand h2 { font-size: 18px; font-weight: 700; }
+        .sidebar-brand h2 span { color: var(--primary-light); }
+
+        .sidebar-nav { flex: 1; padding: 12px; overflow-y: auto; }
+        .nav-section { margin-bottom: 8px; }
+        .nav-section-title {
+            font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+            color: #475569; padding: 12px 12px 6px; font-weight: 600;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 12px; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; color: #94a3b8; font-size: 14px; font-weight: 500;
+            text-decoration: none; margin-bottom: 2px;
+        }
+        .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+        .nav-item.active { background: var(--sidebar-active); color: #fff; }
+        .nav-item i { width: 20px; text-align: center; font-size: 15px; }
+
+        .sidebar-user {
+            padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.08);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .user-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: var(--primary); display: flex; align-items: center;
+            justify-content: center; font-weight: 700; font-size: 14px;
+        }
+        .user-info { flex: 1; }
+        .user-info .name { font-size: 13px; font-weight: 600; }
+        .user-info .role { font-size: 11px; color: #64748b; }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content { flex: 1; margin-left: 260px; min-width: 0; }
+        .top-bar {
+            background: var(--card-bg); border-bottom: 1px solid var(--border);
+            padding: 16px 32px; display: flex; justify-content: space-between;
+            align-items: center; position: sticky; top: 0; z-index: 50;
+        }
+        .top-bar h1 { font-size: 20px; font-weight: 700; }
+        .top-bar .breadcrumb { font-size: 13px; color: var(--text-light); }
+
+        .content-area { padding: 24px 32px; }
+
+        /* ===== SECTION CONTAINERS ===== */
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: var(--card-bg); border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 16px 20px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .card-header h3 { font-size: 15px; font-weight: 600; }
+        .card-body { padding: 20px; }
+
+        /* ===== STATS GRID ===== */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px; margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--card-bg); border-radius: var(--radius);
+            padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border);
+            display: flex; align-items: center; gap: 16px;
+        }
+        .stat-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .stat-icon.focus { background: #dcfce7; color: #16a34a; }
+        .stat-icon.fatigue { background: #fee2e2; color: #dc2626; }
+        .stat-icon.distraction { background: #fff7ed; color: #ea580c; }
+        .stat-icon.state { background: #dbeafe; color: #2563eb; }
+        .stat-value { font-size: 24px; font-weight: 800; }
+        .stat-label { font-size: 12px; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            padding: 10px 20px; border-radius: 8px; border: none;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; display: inline-flex;
+            align-items: center; gap: 8px; text-decoration: none;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(13,148,136,0.3); }
+        .btn-secondary { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: #e2e8f0; }
+        .btn-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .btn-danger:hover { background: #fee2e2; }
+        .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+        /* ===== AI FEATURE CARDS GRID ===== */
+        .features-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px; margin-top: 24px;
+        }
+        .feature-card {
+            background: var(--card-bg); border-radius: var(--radius);
+            padding: 28px; box-shadow: var(--shadow); border: 1px solid var(--border);
+            cursor: pointer; transition: all 0.3s;
+        }
+        .feature-card:hover {
+            transform: translateY(-4px); box-shadow: var(--shadow-lg);
+            border-color: var(--primary-light);
+        }
+        .feature-card .icon {
+            width: 56px; height: 56px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; margin-bottom: 16px;
+        }
+        .feature-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+        .feature-card p { font-size: 13px; color: var(--text-light); line-height: 1.5; }
+
+        /* ===== CHAT INTERFACE ===== */
+        .chat-container { display: flex; gap: 20px; height: calc(100vh - 160px); }
+        .chat-sidebar {
+            width: 280px; background: var(--card-bg); border-radius: var(--radius);
+            border: 1px solid var(--border); display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-sidebar-header { padding: 16px; border-bottom: 1px solid var(--border); }
+        .chat-list { flex: 1; overflow-y: auto; padding: 8px; }
+        .chat-list-item {
+            padding: 10px 12px; border-radius: 8px; cursor: pointer;
+            margin-bottom: 4px; transition: background 0.2s;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .chat-list-item:hover { background: #f1f5f9; }
+        .chat-list-item.active { background: var(--primary-bg); border: 1px solid var(--primary-light); }
+        .chat-list-info { min-width: 0; flex: 1; }
+        .chat-list-item .title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chat-list-item .meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .chat-delete-btn {
+            background: transparent; border: none; color: #94a3b8; cursor: pointer;
+            padding: 5px 7px; border-radius: 6px; font-size: 12px; flex-shrink: 0;
+            transition: all 0.15s;
+        }
+        .chat-delete-btn:hover { background: #fee2e2; color: #dc2626; }
+
+        .chat-main { flex: 1; display: flex; flex-direction: column; background: var(--card-bg); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+        .message {
+            max-width: 80%; padding: 14px 18px; border-radius: 16px;
+            font-size: 14px; line-height: 1.6;
+        }
+        .message.user {
+            align-self: flex-end; background: var(--primary);
+            color: #fff; border-bottom-right-radius: 4px;
+        }
+        .message.assistant {
+            align-self: flex-start; background: #f1f5f9;
+            color: var(--text); border-bottom-left-radius: 4px;
+        }
+        .message.assistant h1, .message.assistant h2, .message.assistant h3, .message.assistant h4 { margin: 8px 0 4px; font-size: 15px; }
+        .message.assistant p { margin-bottom: 8px; }
+        .message.assistant p:last-child { margin-bottom: 0; }
+        .message.assistant ul, .message.assistant ol { margin: 4px 0 8px 20px; }
+        .message.assistant li { margin-bottom: 4px; }
+        .message.assistant pre { background: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; margin: 8px 0; }
+        .message.assistant code { font-size: 13px; }
+
+        .chat-input-area {
+            padding: 16px; border-top: 1px solid var(--border);
+            display: flex; gap: 12px; align-items: flex-end;
+        }
+        .chat-input-area textarea {
+            flex: 1; border: 1px solid var(--border); border-radius: 10px;
+            padding: 12px 16px; font-size: 14px; font-family: inherit;
+            resize: none; min-height: 44px; max-height: 120px;
+            outline: none; transition: border-color 0.2s;
+        }
+        .chat-input-area textarea:focus { border-color: var(--primary); }
+        .send-btn {
+            width: 44px; height: 44px; border-radius: 10px;
+            background: var(--primary); color: #fff; border: none;
+            cursor: pointer; display: flex; align-items: center;
+            justify-content: center; font-size: 16px; transition: all 0.2s;
+        }
+        .send-btn:hover { background: var(--primary-dark); }
+        .send-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+        .chat-empty {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; color: var(--text-muted);
+        }
+        .chat-empty i { font-size: 48px; margin-bottom: 16px; color: #cbd5e1; }
+        .chat-empty h3 { font-size: 18px; color: var(--text-light); margin-bottom: 8px; }
+
+        /* ===== DOCUMENT MANAGEMENT ===== */
+        .upload-zone {
+            border: 2px dashed var(--border); border-radius: var(--radius);
+            padding: 40px; text-align: center; cursor: pointer;
+            transition: all 0.3s; margin-bottom: 20px;
+        }
+        .upload-zone:hover { border-color: var(--primary); background: var(--primary-bg); }
+        .upload-zone i { font-size: 36px; color: var(--primary); margin-bottom: 12px; }
+        .upload-zone p { color: var(--text-light); font-size: 14px; }
+        .upload-zone .formats { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+        .doc-list { display: flex; flex-direction: column; gap: 10px; }
+        .doc-item {
+            display: flex; align-items: center; gap: 14px;
+            padding: 14px 18px; background: var(--card-bg);
+            border-radius: 10px; border: 1px solid var(--border);
+        }
+        .doc-icon {
+            width: 42px; height: 42px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .doc-icon.pdf { background: #fee2e2; color: #dc2626; }
+        .doc-icon.docx { background: #dbeafe; color: #2563eb; }
+        .doc-icon.txt { background: #f0fdf4; color: #16a34a; }
+        .doc-info { flex: 1; }
+        .doc-info .name { font-size: 14px; font-weight: 500; }
+        .doc-info .meta { font-size: 12px; color: var(--text-muted); }
+        .doc-actions { display: flex; gap: 8px; }
+
+        /* Selected Document Pill with Remove Cross */
+        .selected-doc-pill {
+            display: inline-flex;
+            align-items: center;
+            background: #e0f2fe;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            padding: 4px 8px 4px 10px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 500;
+            margin: 2px 4px 2px 0;
+            transition: all 0.2s;
+        }
+        .selected-doc-pill .remove-doc-btn {
+            background: none;
+            border: none;
+            color: #ef4444;
+            margin-left: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            padding: 0 2px;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 50%;
+            transition: transform 0.15s, color 0.15s;
+        }
+        .selected-doc-pill .remove-doc-btn:hover {
+            color: #b91c1c;
+            transform: scale(1.25);
+        }
+
+        /* Folder Organization */
+        .folder-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+        .folder-pill {
+            padding: 5px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            font-size: 12px;
+            color: var(--text-light);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .folder-pill:hover {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+        .folder-pill.active {
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            border-color: var(--primary);
+        }
+        .folder-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            padding: 2px 7px;
+            border-radius: 8px;
+            margin-left: 8px;
+            font-weight: 500;
+        }
+
+        /* ===== STUDY SUMMARIES ===== */
+        .summary-content {
+            background: #f8fafc; border-radius: 12px; padding: 24px 28px;
+            border: 1px solid var(--border); font-size: 14.5px; line-height: 1.75;
+            white-space: normal; max-height: 62vh; overflow-y: auto; color: var(--text);
+            overflow-wrap: break-word;
+        }
+        .summary-content h1, .summary-content h2, .summary-content h3, .summary-content h4 {
+            margin: 18px 0 10px; color: var(--text); font-weight: 700; line-height: 1.35;
+        }
+        .summary-content h1 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-top: 0; }
+        .summary-content h2 { font-size: 17px; color: var(--primary-dark); }
+        .summary-content h3 { font-size: 15px; }
+        .summary-content p { margin-bottom: 12px; }
+        .summary-content ul, .summary-content ol { margin: 8px 0 14px 22px; }
+        .summary-content li { margin-bottom: 6px; line-height: 1.7; }
+        .summary-content hr { border: none; height: 1px; background: var(--border); margin: 18px 0; }
+        .summary-content blockquote {
+            border-left: 3px solid var(--primary); background: var(--primary-bg);
+            padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 12px 0;
+        }
+        .summary-content table {
+            width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; background: #fff;
+            border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+        }
+        .summary-content th, .summary-content td {
+            padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top;
+        }
+        .summary-content th { background: #f1f5f9; font-weight: 700; color: var(--text); }
+        .summary-content .katex { font-size: 1.08em; color: #0f766e; }
+        .type-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .type-btn {
+            padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border);
+            background: #fff; cursor: pointer; font-size: 13px; font-weight: 500;
+            transition: all 0.2s;
+        }
+        .type-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .type-btn:hover:not(.active) { background: #f1f5f9; }
+
+        /* ===== QUIZ INTERFACE ===== */
+        .quiz-question {
+            background: var(--card-bg); border-radius: var(--radius);
+            padding: 24px; border: 1px solid var(--border); margin-bottom: 16px;
+        }
+        .quiz-question .q-number {
+            font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--primary); font-weight: 700; margin-bottom: 8px;
+        }
+        .quiz-question .q-type {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 11px; font-weight: 600; margin-left: 8px;
+        }
+        .quiz-question .q-type.mcq { background: #dbeafe; color: #2563eb; }
+        .quiz-question .q-type.true_false { background: #fef3c7; color: #d97706; }
+        .quiz-question .q-type.short_answer { background: #f0fdf4; color: #16a34a; }
+        .quiz-question .q-text { font-size: 15px; font-weight: 500; margin-bottom: 14px; }
+        .option-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border);
+            cursor: pointer; margin-bottom: 6px; transition: all 0.2s;
+        }
+        .option-item:hover { background: #f1f5f9; }
+        .option-item.selected { background: var(--primary-bg); border-color: var(--primary); }
+        .option-item.correct { background: #dcfce7; border-color: #16a34a; }
+        .option-item.incorrect { background: #fee2e2; border-color: #dc2626; }
+        .option-radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); }
+        .option-item.selected .option-radio { border-color: var(--primary); background: var(--primary); }
+
+        .quiz-result {
+            background: var(--card-bg); border-radius: var(--radius);
+            padding: 24px; text-align: center; margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+        .quiz-result .score { font-size: 48px; font-weight: 800; color: var(--primary); }
+        .quiz-result .label { font-size: 14px; color: var(--text-light); }
+
+        .short-answer-input {
+            width: 100%; border: 1px solid var(--border); border-radius: 8px;
+            padding: 10px 14px; font-size: 14px; font-family: inherit;
+            outline: none; transition: border-color 0.2s;
+        }
+        .short-answer-input:focus { border-color: var(--primary); }
+
+        /* ===== FLASHCARDS ===== */
+        .flashcard-container {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 20px;
+        }
+        .flashcard-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 540px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .fc-card-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 17px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 25;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+        }
+        .fc-card-arrow-left {
+            left: -6px;
+        }
+        .fc-card-arrow-right {
+            right: -6px;
+        }
+        .fc-card-arrow:hover:not(:disabled) {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+            transform: translateY(-50%) scale(1.15);
+            box-shadow: 0 0 16px rgba(13, 148, 136, 0.45);
+        }
+        .fc-card-arrow:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .flashcard {
+            width: 500px; height: 300px; perspective: 1000px;
+            cursor: pointer; margin-bottom: 0;
+        }
+        .flashcard-inner {
+            position: relative; width: 100%; height: 100%;
+            transition: transform 0.6s; transform-style: preserve-3d;
+        }
+        .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+        .flashcard-front, .flashcard-back {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; border-radius: var(--radius);
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; padding: 32px;
+            box-shadow: var(--shadow-lg); border: 1px solid var(--border);
+        }
+        .flashcard-front { background: var(--card-bg); }
+        .flashcard-front .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--primary); font-weight: 700; margin-bottom: 12px; }
+        .flashcard-front .text { font-size: 18px; font-weight: 600; text-align: center; }
+        .flashcard-back {
+            background: linear-gradient(135deg, #0d9488, #0f766e);
+            color: #fff; transform: rotateY(180deg);
+        }
+        .flashcard-back .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.7); margin-bottom: 12px; }
+        .flashcard-back .text { font-size: 15px; text-align: center; line-height: 1.6; }
+
+        .flashcard-controls { display: flex; gap: 12px; align-items: center; }
+        .flashcard-nav {
+            width: 44px; height: 44px; border-radius: 50%;
+            border: 1px solid var(--border); background: #fff;
+            cursor: pointer; display: flex; align-items: center;
+            justify-content: center; font-size: 16px; transition: all 0.2s;
+        }
+        .flashcard-nav:hover { background: #f1f5f9; }
+        .flashcard-counter { font-size: 14px; font-weight: 600; color: var(--text-light); min-width: 60px; text-align: center; }
+        .flashcard-actions { display: flex; gap: 10px; margin-top: 16px; }
+        .btn-know { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+        .btn-know:hover { background: #bbf7d0; }
+        .btn-revision { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+        .btn-revision:hover { background: #fed7aa; }
+
+        /* ===== DECK LIST ===== */
+        .deck-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+        .deck-card {
+            background: var(--card-bg); border-radius: var(--radius);
+            padding: 20px; border: 1px solid var(--border); cursor: pointer;
+            transition: all 0.3s;
+        }
+        .deck-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .deck-card h4 { font-size: 15px; margin-bottom: 8px; }
+        .deck-card .meta { font-size: 12px; color: var(--text-muted); }
+
+        /* ===== LOADING & EMPTY STATES ===== */
+        .loading {
+            display: flex; align-items: center; gap: 8px;
+            color: var(--text-muted); font-size: 14px; padding: 20px;
+        }
+        .loading .spinner {
+            width: 20px; height: 20px; border: 2px solid var(--border);
+            border-top-color: var(--primary); border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: var(--text-muted);
+        }
+        .empty-state i { font-size: 48px; margin-bottom: 16px; color: #cbd5e1; }
+        .empty-state h3 { font-size: 16px; color: var(--text-light); margin-bottom: 8px; }
+        .empty-state p { font-size: 13px; max-width: 400px; margin: 0 auto; }
+
+        /* ===== TOAST NOTIFICATIONS ===== */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+        .toast {
+            padding: 14px 20px; border-radius: 10px; color: #fff;
+            font-size: 14px; font-weight: 500; min-width: 280px;
+            animation: slideIn 0.3s ease; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        .toast.success { background: #10b981; }
+        .toast.error { background: #ef4444; }
+        .toast.info { background: #3b82f6; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* ===== DOCUMENT SELECTION MODAL ===== */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); z-index: 200;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--card-bg); border-radius: var(--radius);
+            width: 480px; max-height: 80vh; overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            padding: 20px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-header h3 { font-size: 16px; }
+        .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-light); }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+        .doc-checkbox-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px; border-radius: 8px; margin-bottom: 6px;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .doc-checkbox-item:hover { background: #f1f5f9; }
+        .doc-checkbox-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+
+        /* ===== Select Inputs ===== */
+        select {
+            padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+            font-size: 14px; font-family: inherit; outline: none;
+            background: #fff; cursor: pointer;
+        }
+        select:focus { border-color: var(--primary); }
+
+        /* History items */
+        .history-list { display: flex; flex-direction: column; gap: 10px; }
+        .history-item {
+            padding: 14px 18px; background: var(--card-bg);
+            border-radius: 10px; border: 1px solid var(--border);
+            cursor: pointer; transition: all 0.2s;
+        }
+        .history-item:hover { border-color: var(--primary-light); }
+        .history-item h4 { font-size: 14px; margin-bottom: 4px; }
+        .history-item .meta { font-size: 12px; color: var(--text-muted); }
+        .history-item .preview { font-size: 13px; color: var(--text-light); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    
+        .math-display-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 14px 20px;
+            margin: 16px 0;
+            background: #f1f5f9;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+        .math-display-container .katex {
+            font-size: 1.2em;
+            color: #0f766e;
+        }
+        .math-fallback {
+            font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+            font-size: 17px;
+            letter-spacing: 0.6px;
+            color: #0f766e;
+            font-weight: 500;
+        }
+        .math-inline-fallback {
+            font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+            color: #0f766e;
+            font-size: 14px;
+            padding: 0 3px;
+        }
+
+        /* ===== STUDENT EYE MONITORING & TELEMETRY ===== */
+        .ov-monitor-banner {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc; border-radius: var(--radius); padding: 18px 22px;
+            margin-bottom: 24px; display: flex; align-items: center;
+            justify-content: space-between; gap: 16px; flex-wrap: wrap;
+            box-shadow: var(--shadow);
+        }
+        .ov-monitor-info { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 240px; }
+        .ov-monitor-icon {
+            width: 46px; height: 46px; border-radius: 12px;
+            background: rgba(20, 184, 166, 0.16); color: #2dd4bf;
+            display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+        }
+        .ov-monitor-meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #94a3b8; margin-top: 4px; }
+        .ov-monitor-meta span strong { color: #e2e8f0; }
+
+        .monitoring-grid {
+            display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; margin-bottom: 20px;
+        }
+        @media (max-width: 1024px) {
+            .monitoring-grid { grid-template-columns: 1fr; }
+        }
+        .cam-controls {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        }
+        .cam-controls select {
+            width: auto; min-width: 140px; padding: 6px 10px; font-size: 12.5px; border-radius: 8px;
+        }
+        .cam-stage {
+            position: relative; width: 100%; aspect-ratio: 4 / 3;
+            background: #0f172a; border-radius: 12px; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .cam-stage video {
+            width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: none;
+        }
+        .cam-stage canvas {
+            position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+        }
+        .cam-placeholder {
+            text-align: center; color: #94a3b8; padding: 28px; max-width: 360px;
+        }
+        .cam-placeholder i { font-size: 42px; color: #2dd4bf; margin-bottom: 12px; display: block; }
+        .cam-status-chip {
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+            border-radius: 999px; font-size: 12px; font-weight: 600;
+            background: #f1f5f9; color: #475569;
+        }
+        .cam-status-chip.active { background: #dcfce7; color: #15803d; }
+        .cam-status-chip.calibrating { background: #fef3c7; color: #b45309; }
+        .cam-status-chip.alert { background: #fee2e2; color: #dc2626; }
+
+        .telemetry-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+        }
+        .telemetry-box {
+            background: #f8fafc; border: 1px solid var(--border);
+            border-radius: 10px; padding: 12px 14px;
+        }
+        .telemetry-box .t-label {
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            color: var(--text-muted); letter-spacing: 0.4px; margin-bottom: 4px;
+        }
+        .telemetry-box .t-val {
+            font-size: 19px; font-weight: 700; color: var(--text);
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        }
+        .telemetry-box .t-sub { font-size: 11.5px; color: var(--text-light); margin-top: 2px; }
+        .t-badge {
+            font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+            background: #e2e8f0; color: #475569;
+        }
+        .t-badge.ok { background: #dcfce7; color: #15803d; }
+        .t-badge.warn { background: #fef3c7; color: #b45309; }
+        .t-badge.danger { background: #fee2e2; color: #dc2626; }
+
+        .calib-progress-wrap {
+            background: #f1f5f9; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;
+            border: 1px solid var(--border);
+        }
+        .calib-bar-bg {
+            height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin-top: 8px;
+        }
+        .calib-bar-fill {
+            height: 100%; width: 0%; background: linear-gradient(90deg, #0d9488, #14b8a6);
+            border-radius: 4px; transition: width 0.3s ease;
+        }
+        .breakdown-bar {
+            height: 10px; border-radius: 5px; overflow: hidden; display: flex;
+            background: #e2e8f0; margin: 10px 0 8px;
+        }
+        .bd-focus { background: #16a34a; transition: width 0.4s; }
+        .bd-distract { background: #ea580c; transition: width 0.4s; }
+        .bd-fatigue { background: #dc2626; transition: width 0.4s; }
+
+        .fatigue-log-list {
+            display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto;
+        }
+        .fatigue-log-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 10px 14px; border-radius: 8px; background: #f8fafc;
+            border-left: 3px solid #94a3b8; font-size: 13px;
+        }
+        .fatigue-log-item.danger { background: #fef2f2; border-left-color: #dc2626; color: #991b1b; }
+        .fatigue-log-item.warn { background: #fffbeb; border-left-color: #d97706; color: #92400e; }
+        .fatigue-log-item.ok { background: #f0fdf4; border-left-color: #16a34a; color: #166534; }
+
+        .fatigue-alert-popup {
+            position: fixed; top: 84px; right: 28px; z-index: 250; max-width: 420px; width: calc(100% - 40px);
+            background: #7f1d1d; color: #fef2f2; border: 2px solid #f87171;
+            border-radius: 14px; padding: 16px 18px; box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+            display: none; align-items: flex-start; gap: 14px; animation: slideIn 0.25s ease;
+        }
+        .fatigue-alert-popup.distracted {
+            background: #78350f; border-color: #fbbf24; color: #fffbeb;
+        }
+        .fatigue-alert-popup.active { display: flex; }
+        .fatigue-popup-icon { font-size: 26px; line-height: 1; flex-shrink: 0; margin-top: 2px; }
+        .fatigue-popup-close {
+            background: rgba(255,255,255,0.16); color: #fff; border: none;
+            border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+            cursor: pointer; margin-top: 8px;
+        }
+        .fatigue-popup-close:hover { background: rgba(255,255,255,0.28); }
+</style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <span class="logo">🎯</span>
+            <h2>Focus<span>AI</span></h2>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">Dashboard</div>
+                <div class="nav-item active" onclick="showSection('overview')">
+                    <i class="fas fa-th-large"></i> Overview
+                </div>
+                <div class="nav-item" onclick="showSection('monitoring')">
+                    <i class="fas fa-eye"></i> Eye Monitoring
+                </div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">AI Learning</div>
+                <div class="nav-item" onclick="showSection('assistant')">
+                    <i class="fas fa-robot"></i> AI Assistant
+                </div>
+                <div class="nav-item" onclick="showSection('documents')">
+                    <i class="fas fa-file-alt"></i> My Documents
+                </div>
+                <div class="nav-item" onclick="showSection('summaries')">
+                    <i class="fas fa-clipboard-list"></i> Summaries
+                </div>
+                <div class="nav-item" onclick="showSection('quiz')">
+                    <i class="fas fa-question-circle"></i> Quiz Generator
+                </div>
+                <div class="nav-item" onclick="showSection('flashcards')">
+                    <i class="fas fa-layer-group"></i> Flashcards
+                </div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">Account</div>
+                <a href="/" class="nav-item" style="text-decoration: none; color: #94a3b8; display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
+                    <span><i class="fas fa-sign-out-alt"></i> Logout / Switch User</span>
+                    <i class="fas fa-arrow-right" style="font-size: 11px; opacity: 0.6;"></i>
+                </a>
+            </div>
+        </nav>
+        <div class="sidebar-user">
+            <div class="user-avatar" id="student-avatar">{{ user.name[0] | upper }}</div>
+            <div class="user-info">
+                <div class="name" id="student-name-display" title="{{ user.name }}">{{ user.name }}</div>
+                <div class="role" id="student-email-display" style="font-size: 11px; color: var(--text-muted); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 140px;">
+                    {% if user.email %}{{ user.email }}{% else %}Student{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <div class="top-bar">
+            <div>
+                <h1 id="page-title">Dashboard Overview</h1>
+                <div class="breadcrumb" id="page-breadcrumb">Welcome back, {{ user.name }}!</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span id="st-cam-pill" class="btn btn-sm btn-secondary" onclick="showSection('monitoring')" style="cursor: pointer;" title="Open Eye Fatigue Monitor">
+                    <i class="fas fa-video-slash" style="font-size: 11px;"></i> Camera Off
+                </span>
+                <span id="ai-status" class="btn btn-sm btn-secondary" style="cursor: default;">
+                    <i class="fas fa-circle" style="font-size: 8px;"></i> Checking AI...
+                </span>
+                <a href="/" class="btn btn-sm btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; background: #0f172a; color: #ffffff; cursor: pointer;" title="Back to Login / Switch Portal">
+                    <i class="fas fa-sign-out-alt"></i> Logout / Login <i class="fas fa-arrow-right" style="font-size: 10px; margin-left: 2px;"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <!-- TOAST CONTAINER -->
+            <div class="toast-container" id="toast-container"></div>
+
+            <!-- URGENT POPUP ALERT BANNER (HIGHLY FATIGUED / DISTRACTED) -->
+            <div class="fatigue-alert-popup" id="st-fatigue-popup" role="alert">
+                <div class="fatigue-popup-icon" id="st-popup-icon">🚨</div>
+                <div style="flex: 1;">
+                    <div style="font-size: 15px; font-weight: 800; letter-spacing: 0.3px;" id="st-popup-title">HIGHLY FATIGUED!</div>
+                    <div style="font-size: 13px; margin-top: 4px; opacity: 0.95; line-height: 1.45;" id="st-popup-msg">
+                        Prolonged eye closure detected. Please rest your eyes.
+                    </div>
+                    <button class="fatigue-popup-close" onclick="dismissFatiguePopup()">Dismiss</button>
+                </div>
+            </div>
+
+            <!-- Persistent offscreen video + canvas so camera stays active across all learning tabs -->
+            <video id="st-cam-capture-video" autoplay muted playsinline style="position: fixed; left: -9999px; width: 320px; height: 240px; opacity: 0; pointer-events: none;"></video>
+            <canvas id="st-cam-capture-canvas" style="display: none;"></canvas>
+
+            <!-- ===== OVERVIEW SECTION ===== -->
+            <div class="section active" id="section-overview">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon focus"><i class="fas fa-bullseye"></i></div>
+                        <div>
+                            <div class="stat-value" id="ov-focus">—</div>
+                            <div class="stat-label">Focus Rate</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon fatigue"><i class="fas fa-bed"></i></div>
+                        <div>
+                            <div class="stat-value" id="ov-fatigue">—</div>
+                            <div class="stat-label">Fatigue Rate</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon distraction"><i class="fas fa-eye-slash"></i></div>
+                        <div>
+                            <div class="stat-value" id="ov-distraction">—</div>
+                            <div class="stat-label">Distraction Rate</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon state"><i class="fas fa-signal"></i></div>
+                        <div>
+                            <div class="stat-value" id="ov-state" style="font-size: 16px;">Not Monitored</div>
+                            <div class="stat-label">Current State</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Eye Fatigue & Camera Summary Banner on Overview -->
+                <div class="ov-monitor-banner">
+                    <div class="ov-monitor-info">
+                        <div class="ov-monitor-icon" id="ov-cam-icon"><i class="fas fa-eye"></i></div>
+                        <div>
+                            <div style="font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <span id="ov-monitor-title">Eye Fatigue Monitoring: Standby</span>
+                                <span id="ov-phase-badge" class="t-badge" style="background: rgba(255,255,255,0.12); color: #e2e8f0;">Camera Off</span>
+                            </div>
+                            <div class="ov-monitor-meta">
+                                <span>Attention: <strong id="ov-live-state">Standby</strong></span>
+                                <span>Eye Closure: <strong id="ov-closed-time">0.0s</strong></span>
+                                <span>Timer: <strong id="ov-timer">0 / 120s</strong></span>
+                                <span>Blinks: <strong id="ov-blinks">0</strong></span>
+                                <span>Baseline: <strong id="ov-baseline">—</strong></span>
+                                <span>Warnings: <strong id="ov-warnings">0</strong></span>
+                                <span>Status: <strong id="ov-alert-msg">None</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-primary btn-sm" id="ov-toggle-cam-btn" onclick="toggleStudentCameraFromOverview()">
+                            <i class="fas fa-video"></i> Start Camera
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="showSection('monitoring')">
+                            <i class="fas fa-chart-line"></i> Fatigue Details
+                        </button>
+                    </div>
+                </div>
+
+                <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">🚀 AI Learning Tools</h2>
+                <p style="color: var(--text-light); font-size: 14px; margin-bottom: 16px;">Supercharge your learning with AI-powered tools</p>
+                <div class="features-grid">
+                    <div class="feature-card" onclick="showSection('assistant')">
+                        <div class="icon" style="background: #ede9fe; color: #7c3aed;">🤖</div>
+                        <h3>AI Learning Assistant</h3>
+                        <p>Ask academic questions, get explanations, and explore concepts with an intelligent tutor.</p>
+                    </div>
+                    <div class="feature-card" onclick="showSection('documents')">
+                        <div class="icon" style="background: #dbeafe; color: #2563eb;">📄</div>
+                        <h3>Smart Documents</h3>
+                        <p>Upload study materials and ask questions about your documents using AI.</p>
+                    </div>
+                    <div class="feature-card" onclick="showSection('summaries')">
+                        <div class="icon" style="background: #d1fae5; color: #059669;">📄</div>
+                        <h3>Smart Summaries</h3>
+                        <p>Generate concise, detailed, concept-based, and exam-ready summaries from your materials.</p>
+                    </div>
+                    <div class="feature-card" onclick="showSection('quiz')">
+                        <div class="icon" style="background: #fff7ed; color: #ea580c;">📋</div>
+                        <h3>Quiz Generator</h3>
+                        <p>Create auto-generated quizzes with MCQs, true/false, and short-answer questions.</p>
+                    </div>
+                    <div class="feature-card" onclick="showSection('flashcards')">
+                        <div class="icon" style="background: #fce7f3; color: #db2777;">🃏</div>
+                        <h3>Flashcard Studio</h3>
+                        <p>Generate interactive flashcards for quick revision with flip animations.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== EYE MONITORING SECTION ===== -->
+            <div class="section" id="section-monitoring">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon focus"><i class="fas fa-bullseye"></i></div>
+                        <div>
+                            <div class="stat-value" id="mon-focus">—</div>
+                            <div class="stat-label">Focus Rate</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon fatigue"><i class="fas fa-bed"></i></div>
+                        <div>
+                            <div class="stat-value" id="mon-fatigue">—</div>
+                            <div class="stat-label">Fatigue Rate</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon distraction"><i class="fas fa-eye-slash"></i></div>
+                        <div>
+                            <div class="stat-value" id="mon-distraction">—</div>
+                            <div class="stat-label">Distraction Rate</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon state"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div>
+                            <div class="stat-value" id="mon-warnings">0</div>
+                            <div class="stat-label">Fatigue Warnings</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="monitoring-grid">
+                    <!-- Left: Browser Webcam Feed + Controls -->
+                    <div class="card">
+                        <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <h3>📹 Student Camera Monitor</h3>
+                                <span id="mon-cam-chip" class="cam-status-chip">Camera Off</span>
+                            </div>
+                            <div class="cam-controls">
+                                <select id="st-cam-select" title="Select Camera Device">
+                                    <option value="">Default Camera</option>
+                                </select>
+                                <span class="t-badge" style="padding: 6px 10px; font-size: 12px;">⏱️ 120s Baseline Cycle</span>
+                                <button class="btn btn-primary btn-sm" id="st-start-cam-btn" onclick="startStudentCamera()">
+                                    <i class="fas fa-video"></i> Start Camera
+                                </button>
+                                <button class="btn btn-danger btn-sm" id="st-stop-cam-btn" onclick="stopStudentCamera()" style="display: none;">
+                                    <i class="fas fa-stop"></i> Stop
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="cam-stage">
+                                <video id="st-cam-video" autoplay muted playsinline></video>
+                                <canvas id="st-cam-overlay"></canvas>
+                                <div class="cam-placeholder" id="st-cam-placeholder">
+                                    <i class="fas fa-camera"></i>
+                                    <h4 style="color: #f8fafc; font-size: 16px; margin-bottom: 6px;">Browser Webcam Eye Monitoring</h4>
+                                    <p style="font-size: 13px; line-height: 1.5;">
+                                        Click <strong>Start Camera</strong> above to start eye fatigue &amp; focus tracking directly from your portal.
+                                        Your teacher will be notified automatically.
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="st-cam-hint" style="margin-top: 10px; font-size: 12px; color: var(--text-light); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                                <span><i class="fas fa-shield-alt" style="color: var(--primary);"></i> Runs live via MediaPipe FaceMesh + MobileNetV2 (no terminal needed)</span>
+                                <span id="st-fps-status">Idle</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Detailed Student Biometrics & Fatigue Telemetry -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>🧬 Student Fatigue &amp; Biometric Details</h3>
+                            <span id="mon-state-badge" class="t-badge">Not Monitored</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="calib-progress-wrap">
+                                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+                                    <strong id="mon-phase-label">Phase: Standby</strong>
+                                    <span id="mon-calib-timer" style="color: var(--text-light);">Start camera to begin baseline calibration</span>
+                                </div>
+                                <div class="calib-bar-bg">
+                                    <div class="calib-bar-fill" id="mon-calib-bar"></div>
+                                </div>
+                            </div>
+
+                            <div class="telemetry-grid">
+                                <div class="telemetry-box">
+                                    <div class="t-label">Live Eye &amp; Focus State</div>
+                                    <div class="t-val">
+                                        <span id="mon-live-attn" style="font-size: 15px;">Standby</span>
+                                        <span id="mon-eye-badge" class="t-badge">Standby</span>
+                                    </div>
+                                    <div class="t-sub">Live status updated continuously on window</div>
+                                </div>
+                                <div class="telemetry-box">
+                                    <div class="t-label">120s Cycle Timer</div>
+                                    <div class="t-val">
+                                        <span id="mon-cycle-timer">0 / 120s</span>
+                                        <span id="mon-phase-short" class="t-badge">Standby</span>
+                                    </div>
+                                    <div class="t-sub">Calibrates 0–120s, evaluates every 120s</div>
+                                </div>
+                                <div class="telemetry-box">
+                                    <div class="t-label">Current Window Blinks</div>
+                                    <div class="t-val">
+                                        <span id="mon-blinks">0</span>
+                                        <span class="t-badge" id="mon-blink-status">Waiting</span>
+                                    </div>
+                                    <div class="t-sub">Blink count in current 120s interval</div>
+                                </div>
+                                <div class="telemetry-box">
+                                    <div class="t-label">Baseline Blink Rate</div>
+                                    <div class="t-val">
+                                        <span id="mon-baseline">—</span>
+                                        <span id="mon-ai-badge" class="t-badge">CNN Standby</span>
+                                    </div>
+                                    <div class="t-sub" id="mon-alert-eval">Alert Evaluation: Not Monitored</div>
+                                </div>
+                                <div class="telemetry-box" style="grid-column: 1 / -1;">
+                                    <div class="t-label">Eye Closure Duration (Tracked &gt; 2s · Fatigue Alert at 10s)</div>
+                                    <div class="t-val">
+                                        <span id="mon-closure-time">0.0s</span>
+                                        <span id="mon-closure-badge" class="t-badge">Open</span>
+                                    </div>
+                                    <div class="t-sub" id="mon-closure-meta">Last &gt;2s closure: — · Longest: — · &gt;2s closures: 0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Personal Fatigue Alert Feed & Wellness Guidance -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>📋 My Fatigue Events &amp; Wellness Guidance</h3>
+                        <span id="mon-wellness-tip" style="font-size: 12.5px; color: var(--primary); font-weight: 500;">
+                            💡 Tip: Follow the 20-20-20 rule — look 20 ft away for 20s every 20 mins.
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="fatigue-log-list" id="mon-fatigue-logs">
+                            <div style="text-align: center; padding: 18px; color: var(--text-muted); font-size: 13px;">
+                                No fatigue warnings recorded yet. Start camera monitoring to track live events.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== AI ASSISTANT SECTION ===== -->
+            <div class="section" id="section-assistant">
+                <div class="chat-container">
+                    <div class="chat-sidebar">
+                        <div class="chat-sidebar-header">
+                            <button class="btn btn-primary btn-sm" onclick="newConversation()" style="width: 100%;">
+                                <i class="fas fa-plus"></i> New Chat
+                            </button>
+                        </div>
+                        <div class="chat-list" id="chat-list">
+                            <div class="empty-state" style="padding: 30px 10px;">
+                                <p style="font-size: 12px;">No conversations yet</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-main">
+                        <div class="chat-main-header" style="padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--card-bg);">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(13, 148, 136, 0.15); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 16px;">
+                                    <i class="fas fa-robot"></i>
+                                </div>
+                                <div>
+                                    <h3 style="font-size: 14px; font-weight: 600; margin: 0;">AI Learning Assistant</h3>
+                                    <div style="font-size: 11px; color: var(--text-light);">Document Grounding & Syllabus Tutor Active</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="openAttachDocModal()" style="font-size: 12px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fas fa-folder-open"></i> Pick Material
+                                </button>
+                                <button type="button" id="delete-current-chat-btn" class="btn btn-danger btn-sm" onclick="deleteCurrentConversation()" style="font-size: 12px; padding: 5px 10px; display: none; align-items: center; gap: 5px;" title="Delete current conversation">
+                                    <i class="fas fa-trash-alt"></i> Delete Chat
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chat-messages" id="chat-messages">
+                            <div class="chat-empty">
+                                <i class="fas fa-comments"></i>
+                                <h3>Start a conversation</h3>
+                                <p style="font-size: 13px;">Ask anything about your studies — concepts, problems, or exam prep. Use 📎 to attach notes or files!</p>
+                            </div>
+                        </div>
+                        <div class="chat-input-area" style="flex-direction: column; align-items: stretch; gap: 8px;">
+                            <!-- ATTACHMENT PREVIEW PILL -->
+                            <div id="chat-attachment-pill" style="display: none; padding: 6px 12px; background: rgba(13, 148, 136, 0.12); border: 1px solid rgba(13, 148, 136, 0.3); border-radius: 8px; font-size: 12px; color: #0d9488; align-items: center; justify-content: space-between;">
+                                <span style="display: flex; align-items: center; gap: 6px;">
+                                    <i class="fas fa-paperclip"></i>
+                                    <strong id="chat-attachment-name">document.pdf</strong>
+                                    <span style="font-size: 11px; opacity: 0.7;">(Attached to next prompt)</span>
+                                </span>
+                                <button type="button" onclick="removeChatAttachment()" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 2px 6px; font-size: 13px;" title="Remove Attachment">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: flex-end;">
+                                <button type="button" class="btn btn-secondary" id="chat-attach-btn" onclick="document.getElementById('chat-file-input').click()" title="Attach PDF, DOCX, or TXT" style="width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; border-radius: 10px; color: #64748b; background: #f1f5f9; border: 1px solid var(--border); cursor: pointer;">
+                                    <i class="fas fa-paperclip"></i>
+                                </button>
+                                <input type="file" id="chat-file-input" accept=".pdf,.docx,.txt" style="display: none;" onchange="handleChatFileUpload(this.files[0])">
+                                <textarea id="chat-input" placeholder="Ask a question about your study materials... (Shift+Enter for new line)" rows="1" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+                                <button class="send-btn" id="send-btn" onclick="sendMessage()">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== DOCUMENTS SECTION ===== -->
+            <div class="section" id="section-documents">
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header">
+                        <h3>Upload Study Materials</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p><strong>Click to upload</strong> or drag and drop</p>
+                            <div class="formats">PDF, DOCX, TXT — Max 50MB</div>
+                        </div>
+                        <div style="margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <label style="font-size: 13px; color: var(--text-light);"><i class="fas fa-folder"></i> Upload to Folder:</label>
+                            <select id="upload-folder" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); border-radius: 6px; background: #fff;"></select>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="promptNewFolder()"><i class="fas fa-folder-plus"></i> + New Folder</button>
+                        </div>
+                        <input type="file" id="file-input" hidden accept=".pdf,.docx,.txt" onchange="uploadFile(this.files[0])">
+                        <div id="upload-progress" style="display: none; margin-top: 12px;">
+                            <div class="loading"><div class="spinner"></div> Processing document and extracting embeddings...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header" style="display: flex; flex-direction: column; align-items: stretch; gap: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <h3 style="margin: 0;">My Documents</h3>
+                                <span id="doc-count" style="font-size: 13px; color: var(--text-muted);">0 documents</span>
+                            </div>
+                            <button class="btn btn-secondary btn-sm" onclick="promptNewFolder()"><i class="fas fa-folder-plus"></i> + New Folder</button>
+                        </div>
+                        <div id="folder-bar" class="folder-bar"></div>
+                    </div>
+                    <div class="card-body">
+                        <div id="doc-list" class="doc-list">
+                            <div class="empty-state">
+                                <i class="fas fa-folder-open"></i>
+                                <h3>No documents yet</h3>
+                                <p>Upload PDF, DOCX, or TXT files to get started with AI-powered learning.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Document Q&A -->
+                <div class="card" style="margin-top: 20px;">
+                    <div class="card-header">
+                        <h3><i class="fas fa-search" style="color: var(--primary);"></i> Ask About Your Documents</h3>
+                    </div>
+                    <div class="card-body">
+                        <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+                            <input type="text" id="rag-question" placeholder="Ask a question about your uploaded materials..."
+                                style="flex: 1; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none;"
+                                onkeydown="if(event.key==='Enter')askDocQuestion()">
+                            <button class="btn btn-primary" onclick="askDocQuestion()">
+                                <i class="fas fa-search"></i> Ask
+                            </button>
+                        </div>
+                        <div id="rag-answer" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== STUDY SUMMARIES SECTION ===== -->
+            <div class="section" id="section-summaries">
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h3>📄 Generate Study Summary</h3>
+                            <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Create concise overviews, full section breakdowns, glossaries, or exam-ready revision sheets.</p>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" onclick="openDocSelector('summary')">
+                            <i class="fas fa-file-alt"></i> Select Documents
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="selected-docs-summary" style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;"></div>
+                        <div class="type-selector" id="summary-types">
+                            <div class="type-btn active" data-type="concise" onclick="selectType(this, 'summary-types')">Concise</div>
+                            <div class="type-btn" data-type="detailed" onclick="selectType(this, 'summary-types')">Detailed</div>
+                            <div class="type-btn" data-type="key_concepts" onclick="selectType(this, 'summary-types')">Key Concepts</div>
+                            <div class="type-btn" data-type="key_points" onclick="selectType(this, 'summary-types')">Key Points</div>
+                            <div class="type-btn" data-type="exam_oriented" onclick="selectType(this, 'summary-types')">Exam Prep</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="generateSummary()">
+                            <i class="fas fa-magic"></i> Generate Summary
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Generated Content Display -->
+                <div class="card" id="generated-content-card" style="display: none;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <h3 id="generated-content-title">Generated Summary</h3>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button class="btn btn-secondary btn-sm" onclick="regenerateContent()" id="btn-regenerate" title="Regenerate this summary">
+                                <i class="fas fa-arrows-rotate"></i> Regenerate
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="copyContent()">
+                                <i class="fas fa-copy"></i> Copy
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="summary-content" id="generated-content"></div>
+                    </div>
+                </div>
+
+                <!-- History -->
+                <div class="card" style="margin-top: 20px;">
+                    <div class="card-header"><h3>📚 History</h3></div>
+                    <div class="card-body">
+                        <div id="summary-history" class="history-list">
+                            <div class="empty-state" style="padding: 20px;">
+                                <p>No summaries generated yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== QUIZ SECTION ===== -->
+            <div class="section" id="section-quiz">
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header"><h3>🎯 Generate Quiz</h3></div>
+                    <div class="card-body">
+                        <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;">
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-light); display: block; margin-bottom: 4px;">Documents</label>
+                                <button class="btn btn-secondary btn-sm" onclick="openDocSelector('quiz')">
+                                    <i class="fas fa-file-alt"></i> Select Documents
+                                </button>
+                                <div id="selected-docs-quiz" style="font-size: 12px; color: var(--text-muted); margin-top: 6px;"></div>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-light); display: block; margin-bottom: 4px;">Questions</label>
+                                <select id="quiz-num">
+                                    <option value="5">5</option>
+                                    <option value="10" selected>10</option>
+                                    <option value="15">15</option>
+                                    <option value="20">20</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-light); display: block; margin-bottom: 4px;">Difficulty</label>
+                                <select id="quiz-difficulty">
+                                    <option value="easy">Easy</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="hard">Hard</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" onclick="generateQuiz()">
+                                <i class="fas fa-magic"></i> Generate Quiz
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="quiz-loading" style="display: none;">
+                    <div class="loading"><div class="spinner"></div> Generating quiz questions...</div>
+                </div>
+                <div id="quiz-area"></div>
+
+                <!-- Quiz History -->
+                <div class="card" style="margin-top: 20px;" id="quiz-history-card">
+                    <div class="card-header"><h3>📊 Quiz History</h3></div>
+                    <div class="card-body">
+                        <div id="quiz-history">
+                            <div class="empty-state" style="padding: 20px;"><p>No quizzes taken yet.</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== FLASHCARDS SECTION ===== -->
+            <div class="section" id="section-flashcards">
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header"><h3>🃏 Generate Flashcards</h3></div>
+                    <div class="card-body">
+                        <div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;">
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-light); display: block; margin-bottom: 4px;">Documents</label>
+                                <button class="btn btn-secondary btn-sm" onclick="openDocSelector('flashcard')">
+                                    <i class="fas fa-file-alt"></i> Select Documents
+                                </button>
+                                <div id="selected-docs-flashcard" style="font-size: 12px; color: var(--text-muted); margin-top: 6px;"></div>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-light); display: block; margin-bottom: 4px;">Cards</label>
+                                <select id="fc-num">
+                                    <option value="5">5</option>
+                                    <option value="10" selected>10</option>
+                                    <option value="15">15</option>
+                                    <option value="20">20</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" onclick="generateFlashcards()">
+                                <i class="fas fa-magic"></i> Generate Flashcards
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="fc-loading" style="display: none;">
+                    <div class="loading"><div class="spinner"></div> Generating flashcards...</div>
+                </div>
+                <div id="fc-deck-view" style="display: none;"></div>
+
+                <!-- Deck List -->
+                <div class="card" id="fc-decks-card">
+                    <div class="card-header"><h3>📚 My Flashcard Decks</h3></div>
+                    <div class="card-body">
+                        <div id="fc-decks" class="deck-grid">
+                            <div class="empty-state" style="grid-column: 1/-1; padding: 20px;">
+                                <p>No flashcard decks yet. Generate one from your documents!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHAT ATTACH MATERIAL MODAL -->
+    <div class="modal-overlay" id="attach-doc-modal" style="display: none;">
+        <div class="modal" style="max-width: 480px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-paperclip" style="color: var(--primary);"></i> Attach Material to Chat</h3>
+                <button class="modal-close" onclick="closeAttachDocModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">Select an existing document to reference in your conversation:</p>
+                <div id="attach-modal-doc-list" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+                    <p style="color: var(--text-muted); font-size: 13px;">Loading documents...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary btn-sm" onclick="closeAttachDocModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DOCUMENT SELECTOR MODAL -->
+    <div class="modal-overlay" id="doc-selector-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Select Documents</h3>
+                <button class="modal-close" onclick="closeDocSelector()">&times;</button>
+            </div>
+            <div class="modal-body" id="doc-selector-list">
+                <p style="color: var(--text-muted);">No documents uploaded yet.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDocSelector()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmDocSelection()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ===== STATE =====
+    const userId = {{ user.id }};
+    let currentSection = 'overview';
+    let currentConvId = null;
+    let documents = [];
+    let folders = ['All', 'General'];
+    let activeFolder = 'All';
+    let selectedDocs = { summary: [], quiz: [], flashcard: [] };
+    let docSelectorTarget = '';
+    let currentQuiz = null;
+    let currentDeckCards = [];
+    let currentCardIndex = 0;
+    let timerInterval = null;
+    let timerSeconds = 0;
+
+    function startTimer(containerId, baseMsg) {
+        stopTimer();
+        timerSeconds = 0;
+        const el = document.getElementById(containerId);
+        if (el) {
+            el.innerHTML = `<div class="loading"><div class="spinner"></div> ${baseMsg} <span style="font-weight:600; color:var(--primary); margin-left:6px;" id="timer-display">(0s elapsed)</span></div>`;
+        }
+        timerInterval = setInterval(() => {
+            timerSeconds++;
+            const tDisp = document.getElementById('timer-display');
+            if (tDisp) tDisp.textContent = `(${timerSeconds}s elapsed)`;
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+        timerSeconds = 0;
+    }
+
+    // ===== NAVIGATION =====
+    function showSection(section) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('section-' + section).classList.add('active');
+        
+        const titles = {
+            overview: ['Dashboard Overview', 'Student / Overview'],
+            monitoring: ['Eye Monitoring', 'Student / Eye Monitoring'],
+            assistant: ['AI Learning Assistant', 'Student / AI Assistant'],
+            documents: ['My Documents', 'Student / Documents'],
+            summaries: ['Summaries', 'Student / Summaries'],
+            quiz: ['Quiz Generator', 'Student / Quiz'],
+            flashcards: ['Flashcard Studio', 'Student / Flashcards']
+        };
+        document.getElementById('page-title').textContent = titles[section][0];
+        document.getElementById('page-breadcrumb').textContent = titles[section][1];
+        
+        // Highlight nav item
+        document.querySelectorAll('.nav-item').forEach(n => {
+            if (n.textContent.trim().includes(titles[section][0].split(' ')[0])) n.classList.add('active');
+        });
+        
+        // Activate by index approach
+        const navItems = document.querySelectorAll('.nav-item');
+        const navMap = { overview: 0, monitoring: 1, assistant: 2, documents: 3, summaries: 4, quiz: 5, flashcards: 6 };
+        navItems.forEach(n => n.classList.remove('active'));
+        if (navMap[section] !== undefined) navItems[navMap[section]].classList.add('active');
+        
+        currentSection = section;
+        
+        // Load data for sections
+        if (section === 'assistant') loadConversations();
+        if (section === 'documents') loadDocuments();
+        if (section === 'summaries') { loadDocuments(); loadSummaryHistory(); }
+        if (section === 'quiz') { loadDocuments(); loadQuizHistory(); }
+        if (section === 'flashcards') { loadDocuments(); loadFlashcardDecks(); }
+    }
+
+    // ===== TOAST =====
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + type;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+    }
+
+    // ===== STATS POLLING & LIVE STUDENT TELEMETRY =====
+    let stCamStream = null;
+    let stCamWs = null;
+    let stCamLoopTimer = null;
+    let stCamActive = false;
+    let stAwaitingAck = false;
+    let stLastFrameSentAt = 0;
+    let stFrameCountWindow = 0;
+    let stFpsTimestamp = Date.now();
+    let stSessionLogs = [];
+
+    function pushLocalStudentLog(title, level = 'info') {
+        stSessionLogs.unshift({
+            warning_type: title,
+            level: level,
+            timestamp: new Date().toLocaleTimeString(),
+        });
+        if (stSessionLogs.length > 25) stSessionLogs.pop();
+        renderStudentLogs([]);
+    }
+
+    function renderStudentLogs(dbLogs = []) {
+        const container = document.getElementById('mon-fatigue-logs');
+        if (!container) return;
+
+        const combined = [...stSessionLogs];
+        (dbLogs || []).forEach(l => {
+            const ts = l.timestamp ? new Date(l.timestamp).toLocaleTimeString() : '';
+            combined.push({
+                warning_type: l.warning_type,
+                level: (l.warning_type || '').includes('FATIGUE') ? 'danger' : 'warn',
+                timestamp: ts,
+            });
+        });
+
+        if (combined.length === 0) {
+            container.innerHTML = `<div style="text-align: center; padding: 18px; color: var(--text-muted); font-size: 13px;">
+                No fatigue warnings recorded yet. Start camera monitoring to track live events.
+            </div>`;
+            return;
+        }
+
+        container.innerHTML = combined.slice(0, 25).map(item => {
+            const cls = item.level || ((item.warning_type || '').includes('FATIGUE') ? 'danger' : 'warn');
+            const icon = cls === 'danger' ? '🚨' : cls === 'ok' ? '✅' : cls === 'info' ? '📹' : '⚠️';
+            return `<div class="fatigue-log-item ${cls}">
+                <span><strong>${icon} ${escapeHtml(item.warning_type)}</strong></span>
+                <span style="font-size: 11.5px; opacity: 0.75; white-space: nowrap;">${escapeHtml(item.timestamp || '')}</span>
+            </div>`;
+        }).join('');
+    }
+
+    function applyStudentTelemetry(data) {
+        const isLive = stCamActive || Boolean(data.is_active);
+        const isCalibrating = Boolean(data.is_calibrating);
+        const totalFrames = data.total_frames || 0;
+        const hasCalculated = Boolean(
+            (data.has_data || (!isCalibrating && totalFrames > 0)) && data.focus_pct !== null && data.focus_pct !== undefined
+        );
+
+        // Top & Monitoring Percentage Cards
+        ['ov', 'mon'].forEach(prefix => {
+            const fp = document.getElementById(prefix + '-focus');
+            const fa = document.getElementById(prefix + '-fatigue');
+            const di = document.getElementById(prefix + '-distraction');
+            if (fp) fp.textContent = hasCalculated ? (data.focus_pct + '%') : (isLive && isCalibrating ? 'Calib...' : '—');
+            if (fa) fa.textContent = hasCalculated ? (data.fatigue_pct + '%') : (isLive && isCalibrating ? 'Calib...' : '—');
+            if (di) di.textContent = hasCalculated ? (data.distraction_pct + '%') : (isLive && isCalibrating ? 'Calib...' : '—');
+        });
+
+        const stateText = isLive
+            ? (isCalibrating ? `CALIBRATING (${data.calibration_remaining || 0}s)` : (data.current_state || 'FOCUSED'))
+            : (hasCalculated ? (data.current_state || 'Last Session') : 'Not Monitored');
+
+        const ovState = document.getElementById('ov-state');
+        if (ovState) {
+            ovState.textContent = stateText;
+            if (!isLive && !hasCalculated) ovState.style.color = 'var(--text-muted)';
+            else if (data.current_state === 'FATIGUED') ovState.style.color = '#dc2626';
+            else if (data.current_state === 'DISTRACTED' || isCalibrating) ovState.style.color = '#d97706';
+            else ovState.style.color = 'var(--primary)';
+        }
+
+        const warningsCount = data.total_warnings || 0;
+        const monWarn = document.getElementById('mon-warnings');
+        const ovWarn = document.getElementById('ov-warnings');
+        if (monWarn) monWarn.textContent = warningsCount;
+        if (ovWarn) ovWarn.textContent = warningsCount;
+
+        // Top Bar Live Pill & Overview Banner
+        const closedDur = Number(data.eye_closed_duration || 0);
+        const lastClosedDur = Number(data.last_eye_closed_duration || 0);
+        const maxClosedDur = Number(data.max_eye_closed_duration || 0);
+        const prolongedCount = Number(data.prolonged_closures_count || 0);
+
+        const topPill = document.getElementById('st-cam-pill');
+        if (topPill) {
+            if (stCamActive) {
+                const dotColor = (data.eyes_closed && closedDur >= 10.0) || data.current_state === 'FATIGUED'
+                    ? '#ef4444' : (data.eyes_closed || isCalibrating) ? '#f59e0b' : '#10b981';
+                const pillText = (data.eyes_closed && closedDur > 0)
+                    ? `Eyes Closed (${closedDur.toFixed(1)}s)` : stateText;
+                topPill.innerHTML = `<i class="fas fa-circle" style="font-size: 8px; color: ${dotColor};"></i> ${escapeHtml(pillText)}`;
+                topPill.style.borderColor = dotColor;
+                topPill.style.color = dotColor;
+            } else {
+                topPill.innerHTML = `<i class="fas fa-video-slash" style="font-size: 11px;"></i> Camera Off`;
+                topPill.style.borderColor = '';
+                topPill.style.color = '';
+            }
+        }
+
+        const ovTitle = document.getElementById('ov-monitor-title');
+        const ovBadge = document.getElementById('ov-phase-badge');
+        if (ovTitle) {
+            ovTitle.textContent = stCamActive
+                ? 'Eye Fatigue Monitoring: Live Camera Active'
+                : (hasCalculated ? 'Eye Fatigue Monitoring: Session Summary Saved' : 'Eye Fatigue Monitoring: Standby');
+        }
+        if (ovBadge) {
+            ovBadge.textContent = stCamActive
+                ? (isCalibrating ? `Calibrating (${data.calibration_remaining || 0}s left)` : 'Monitoring Active')
+                : 'Camera Off';
+            ovBadge.className = 't-badge ' + (stCamActive ? (isCalibrating ? 'warn' : 'ok') : '');
+        }
+
+        // Live Attention, 120s Timer & Blink Readouts (no noisy numeric EAR/Gaze)
+        const periodTotal = 120;
+        const calibRem = data.calibration_remaining || 0;
+        const calibElapsed = data.calibration_elapsed !== undefined ? data.calibration_elapsed : Math.max(0, periodTotal - calibRem);
+        const blinksVal = data.current_blinks || 0;
+        const baseVal = data.baseline_blinks || 0;
+        const alertMsg = data.alert_msg || data.alert_message || (isLive ? 'Normal' : 'None');
+        const liveAttnRaw = data.live_attention_state || (isLive ? 'STATE: FOCUSED' : 'Standby');
+        const liveAttnClean = liveAttnRaw.replace(/^STATE:\s*/i, '');
+
+        const setEl = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+        setEl('ov-live-state', (isLive || totalFrames > 0) ? liveAttnClean : 'Standby');
+        setEl('ov-timer', (isLive || totalFrames > 0) ? `${calibElapsed} / ${periodTotal}s` : '0 / 120s');
+        setEl('mon-live-attn', (isLive || totalFrames > 0) ? liveAttnClean : 'Standby');
+        setEl('mon-cycle-timer', (isLive || totalFrames > 0) ? `${calibElapsed} / ${periodTotal}s` : '0 / 120s');
+        setEl('ov-blinks', blinksVal);
+        setEl('mon-blinks', blinksVal);
+        setEl('ov-baseline', (!isCalibrating && baseVal >= 0 && (isLive || totalFrames > 0)) ? `${baseVal} blinks` : (isLive && isCalibrating ? 'Calibrating...' : '—'));
+        setEl('mon-baseline', (!isCalibrating && baseVal >= 0 && (isLive || totalFrames > 0)) ? `${baseVal} blinks` : (isLive && isCalibrating ? '...' : '—'));
+        setEl('ov-alert-msg', alertMsg || 'None');
+
+        const ovClosed = document.getElementById('ov-closed-time');
+        if (ovClosed) {
+            if (data.eyes_closed && closedDur > 0) {
+                ovClosed.textContent = `${closedDur.toFixed(1)}s`;
+                ovClosed.style.color = closedDur >= 10.0 ? '#f87171' : '#fbbf24';
+            } else if (lastClosedDur > 0) {
+                ovClosed.textContent = `0.0s (Last >2s: ${lastClosedDur.toFixed(1)}s)`;
+                ovClosed.style.color = '#cbd5e1';
+            } else {
+                ovClosed.textContent = '0.0s';
+                ovClosed.style.color = '#ffffff';
+            }
+        }
+
+        const monClosureTime = document.getElementById('mon-closure-time');
+        const monClosureBadge = document.getElementById('mon-closure-badge');
+        const monClosureMeta = document.getElementById('mon-closure-meta');
+        if (monClosureTime) {
+            monClosureTime.textContent = `${closedDur.toFixed(1)}s`;
+            monClosureTime.style.color = (data.eyes_closed && closedDur >= 10.0) ? '#dc2626' : (data.eyes_closed ? '#d97706' : 'var(--text)');
+        }
+        if (monClosureBadge) {
+            if (!isLive && totalFrames === 0) {
+                monClosureBadge.textContent = 'Standby'; monClosureBadge.className = 't-badge';
+            } else if (data.eyes_closed && closedDur >= 10.0) {
+                monClosureBadge.textContent = `Fatigue (${closedDur.toFixed(1)}s >= 10s)`; monClosureBadge.className = 't-badge danger';
+            } else if (data.eyes_closed && closedDur >= 2.0) {
+                monClosureBadge.textContent = `Closed ${closedDur.toFixed(1)}s (>2s)`; monClosureBadge.className = 't-badge warn';
+            } else if (data.eyes_closed) {
+                monClosureBadge.textContent = `Closing (${closedDur.toFixed(1)}s)`; monClosureBadge.className = 't-badge warn';
+            } else {
+                monClosureBadge.textContent = 'Eyes Open'; monClosureBadge.className = 't-badge ok';
+            }
+        }
+        if (monClosureMeta) {
+            const lastTxt = lastClosedDur > 0 ? `${lastClosedDur.toFixed(1)}s` : '—';
+            const maxTxt = maxClosedDur > 0 ? `${maxClosedDur.toFixed(1)}s` : '—';
+            monClosureMeta.textContent = `Last >2s closure: ${lastTxt} · Longest: ${maxTxt} · >2s closures: ${prolongedCount}`;
+        }
+
+        // Badges in Monitoring Section
+        const monStateBadge = document.getElementById('mon-state-badge');
+        if (monStateBadge) {
+            monStateBadge.textContent = stateText;
+            monStateBadge.className = 't-badge ' + (
+                data.current_state === 'FATIGUED' ? 'danger'
+                : (data.current_state === 'DISTRACTED' || isCalibrating) ? 'warn'
+                : (isLive || hasCalculated) ? 'ok' : ''
+            );
+        }
+
+        const eyeBadge = document.getElementById('mon-eye-badge');
+        if (eyeBadge) {
+            if (!isLive && totalFrames === 0) {
+                eyeBadge.textContent = 'Standby'; eyeBadge.className = 't-badge';
+            } else if (data.current_state === 'NO_FACE') {
+                eyeBadge.textContent = 'No Face'; eyeBadge.className = 't-badge warn';
+            } else if (data.eyes_closed) {
+                eyeBadge.textContent = 'Eyes Closed'; eyeBadge.className = 't-badge danger';
+            } else if (data.distracted_now || data.current_state === 'DISTRACTED') {
+                eyeBadge.textContent = 'Looking Away'; eyeBadge.className = 't-badge warn';
+            } else {
+                eyeBadge.textContent = 'Focused'; eyeBadge.className = 't-badge ok';
+            }
+        }
+
+        const phaseShort = document.getElementById('mon-phase-short');
+        if (phaseShort) {
+            if (!isLive && totalFrames === 0) {
+                phaseShort.textContent = 'Standby'; phaseShort.className = 't-badge';
+            } else if (isCalibrating) {
+                phaseShort.textContent = `Calib (${calibRem}s left)`; phaseShort.className = 't-badge warn';
+            } else {
+                phaseShort.textContent = 'Monitoring'; phaseShort.className = 't-badge ok';
+            }
+        }
+
+        const blinkStatus = document.getElementById('mon-blink-status');
+        if (blinkStatus) {
+            if (!isLive && totalFrames === 0) {
+                blinkStatus.textContent = 'Waiting'; blinkStatus.className = 't-badge';
+            } else if (isCalibrating) {
+                blinkStatus.textContent = 'Recording Baseline'; blinkStatus.className = 't-badge warn';
+            } else if (alertMsg.includes('High Blinking')) {
+                blinkStatus.textContent = 'High Blinking'; blinkStatus.className = 't-badge danger';
+            } else if (alertMsg.includes('Low Blinking')) {
+                blinkStatus.textContent = 'Low Blinking'; blinkStatus.className = 't-badge danger';
+            } else {
+                blinkStatus.textContent = 'Normal Rate'; blinkStatus.className = 't-badge ok';
+            }
+        }
+
+        const aiBadge = document.getElementById('mon-ai-badge');
+        if (aiBadge) {
+            if (data.ai_verified) {
+                aiBadge.textContent = 'CNN Verified Closure'; aiBadge.className = 't-badge danger';
+            } else if (isLive) {
+                aiBadge.textContent = 'CNN Armed'; aiBadge.className = 't-badge ok';
+            } else {
+                aiBadge.textContent = 'CNN Standby'; aiBadge.className = 't-badge';
+            }
+        }
+
+        setEl('mon-alert-eval', `Alert Evaluation: ${alertMsg || 'Standby'}`);
+
+        // Phase & Calibration Bar (locked 120s cycle)
+        const phaseEl = document.getElementById('mon-phase-label');
+        const timerEl = document.getElementById('mon-calib-timer');
+        const barEl = document.getElementById('mon-calib-bar');
+        if (isLive) {
+            if (isCalibrating) {
+                if (phaseEl) phaseEl.textContent = `Phase: Baseline Calibration (${periodTotal}s)`;
+                if (timerEl) timerEl.textContent = `${calibElapsed}s elapsed · ${calibRem}s remaining`;
+                if (barEl) barEl.style.width = `${Math.min(100, Math.round((calibElapsed / Math.max(1, periodTotal)) * 100))}%`;
+            } else {
+                if (phaseEl) phaseEl.textContent = 'Phase: Active Eye & Blink Monitoring';
+                if (timerEl) timerEl.textContent = `Window cycle: ${calibElapsed}s / ${periodTotal}s`;
+                if (barEl) barEl.style.width = '100%';
+            }
+        } else {
+            if (phaseEl) phaseEl.textContent = hasCalculated ? 'Phase: Session Completed' : 'Phase: Standby';
+            if (timerEl) timerEl.textContent = hasCalculated ? `Baseline captured: ${baseVal} blinks` : 'Start camera to begin baseline calibration';
+            if (barEl) barEl.style.width = hasCalculated ? '100%' : '0%';
+        }
+
+        const tipEl = document.getElementById('mon-wellness-tip');
+        if (tipEl) {
+            if (warningsCount > 0) {
+                tipEl.textContent = '⚠️ Fatigue signs detected — take a 20s break, blink gently, and hydrate.';
+                tipEl.style.color = '#dc2626';
+            } else {
+                tipEl.textContent = '💡 Tip: Follow the 20-20-20 rule — look 20 ft away for 20s every 20 mins.';
+                tipEl.style.color = 'var(--primary)';
+            }
+        }
+
+        if (Array.isArray(data.recent_logs)) {
+            renderStudentLogs(data.recent_logs);
+        }
+    }
+
+    let stPopupAutoTimer = null;
+    function showFatiguePopup(alertType, alertMsgText) {
+        const popup = document.getElementById('st-fatigue-popup');
+        const icon = document.getElementById('st-popup-icon');
+        const title = document.getElementById('st-popup-title');
+        const msg = document.getElementById('st-popup-msg');
+        if (!popup || !title || !msg) return;
+
+        const isDistracted = alertType.includes('DISTRACTED') && !alertType.includes('FATIGUE');
+        popup.classList.toggle('distracted', isDistracted);
+        if (icon) icon.textContent = isDistracted ? '⚠️' : '🚨';
+
+        if (alertType.includes('HIGHLY FATIGUED')) {
+            title.textContent = 'HIGHLY FATIGUED!';
+            msg.textContent = alertType.includes('High Blink')
+                ? 'High blinking rate detected over this 120s window — your eyes show signs of fatigue. Take a short break!'
+                : 'Your eyes have been closed for 10+ seconds! Please stay alert or take a short break.';
+        } else if (alertType.includes('MICRO-SLEEP')) {
+            title.textContent = 'MICRO-SLEEP / STARING DETECTED!';
+            msg.textContent = 'Very low blinking rate detected over this 120s window. Remember to blink and rest your eyes.';
+        } else {
+            title.textContent = 'DISTRACTED — LOOKING AWAY!';
+            msg.textContent = 'You appear distracted and looking away from the screen. Please refocus on your session.';
+        }
+
+        popup.classList.add('active');
+        if (stPopupAutoTimer) clearTimeout(stPopupAutoTimer);
+        stPopupAutoTimer = setTimeout(() => { popup.classList.remove('active'); }, 9000);
+    }
+
+    function dismissFatiguePopup() {
+        const popup = document.getElementById('st-fatigue-popup');
+        if (popup) popup.classList.remove('active');
+        if (stPopupAutoTimer) { clearTimeout(stPopupAutoTimer); stPopupAutoTimer = null; }
+    }
+
+    function drawStudentOverlay(data) {
+        const canvas = document.getElementById('st-cam-overlay');
+        const video = document.getElementById('st-cam-video');
+        if (!canvas || !video) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (!data) return;
+        const cw = canvas.width;
+        const ch = canvas.height;
+
+        const liveStateTxt = data.live_attention_state || 'STATE: FOCUSED';
+        const periodTotal = data.period_duration || 120;
+        const elapsed = data.calibration_elapsed !== undefined ? data.calibration_elapsed : 0;
+
+        if (!data.bbox || data.current_state === 'NO_FACE') {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.95)';
+            ctx.font = 'bold 16px Inter, sans-serif';
+            ctx.fillText('STATE: NO FACE DETECTED', Math.max(12, cw / 2 - 110), Math.max(24, ch / 2));
+        } else {
+            const [x1n, y1n, x2n, y2n] = data.bbox;
+            const x1 = x1n * cw, y1 = y1n * ch, x2 = x2n * cw, y2 = y2n * ch;
+            const color = data.eyes_closed || data.current_state === 'FATIGUED' ? '#ef4444'
+                : data.distracted_now || data.current_state === 'DISTRACTED' ? '#f59e0b'
+                : data.is_calibrating ? '#38bdf8' : '#10b981';
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+            // Top face tag (exact IDE style: Name | State, NO numeric EAR/Gaze)
+            const topTag = `${data.name || 'Student'} | ${data.is_calibrating ? `CALIBRATING (${data.calibration_remaining}s left)` : data.current_state}`;
+            ctx.font = '600 12px Inter, sans-serif';
+            const tw = ctx.measureText(topTag).width + 14;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(x1, Math.max(0, y1 - 24), tw, 22);
+            ctx.fillStyle = color;
+            ctx.fillText(topTag, x1 + 7, Math.max(15, y1 - 8));
+
+            // Center warning overlay on window ONLY when fatigue (>= 10s), blink fatigue, or distraction fires
+            if (data.alert_msg && (data.alert_msg.includes('HIGHLY FATIGUED') || data.alert_msg.includes('DISTRACTED') || data.alert_msg.includes('MICRO-SLEEP'))) {
+                const warnLabel = data.alert_msg.includes('HIGHLY FATIGUED')
+                    ? `!!! HIGHLY FATIGUED (${(data.eye_closed_duration || 0).toFixed(1)}s) !!! ${data.ai_verified ? '(AI Verified)' : ''}`
+                    : data.alert_msg;
+                ctx.font = 'bold 14px Inter, sans-serif';
+                const ww = ctx.measureText(warnLabel).width + 20;
+                const wx = Math.max(8, (cw - ww) / 2);
+                const wy = Math.max(32, y1 + 14);
+                ctx.fillStyle = data.alert_msg.includes('DISTRACTED') ? 'rgba(180, 83, 9, 0.92)' : 'rgba(185, 28, 28, 0.92)';
+                ctx.fillRect(wx, wy, ww, 28);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(warnLabel, wx + 10, wy + 19);
+            }
+
+            // Iris points
+            if (Array.isArray(data.iris_points)) {
+                data.iris_points.forEach(([ix, iy]) => {
+                    ctx.beginPath();
+                    ctx.arc(ix * cw, iy * ch, 3.5, 0, Math.PI * 2);
+                    ctx.fillStyle = data.distracted_now ? '#f59e0b' : '#2dd4bf';
+                    ctx.fill();
+                });
+            }
+        }
+
+        // Bottom live status bar on camera window (matching detect_fatigue.py window strip)
+        const barH = 30;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.fillRect(0, ch - barH, cw, barH);
+        const stateColor = liveStateTxt.includes('CLOSED') ? '#f87171'
+            : liveStateTxt.includes('DISTRACTED') || liveStateTxt.includes('NO FACE') ? '#fbbf24'
+            : '#34d399';
+        ctx.font = '600 11.5px Inter, sans-serif';
+        ctx.fillStyle = stateColor;
+        const barSummary = `${liveStateTxt}  |  Time: ${elapsed}/${periodTotal}s  |  Blinks: ${data.current_blinks || 0}`;
+        ctx.fillText(barSummary, 10, ch - 11);
+    }
+
+    async function populateStudentCameraDevices() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const cams = devices.filter(d => d.kind === 'videoinput');
+            const sel = document.getElementById('st-cam-select');
+            if (!sel || cams.length === 0) return;
+            const current = sel.value;
+            sel.innerHTML = cams.map((c, idx) =>
+                `<option value="${c.deviceId}">${escapeHtml(c.label || `Camera ${idx + 1}`)}</option>`
+            ).join('');
+            if (current && cams.some(c => c.deviceId === current)) sel.value = current;
+        } catch (e) {}
+    }
+
+    function updateCameraButtonsUI(active) {
+        const startBtn = document.getElementById('st-start-cam-btn');
+        const stopBtn = document.getElementById('st-stop-cam-btn');
+        const ovBtn = document.getElementById('ov-toggle-cam-btn');
+        const chip = document.getElementById('mon-cam-chip');
+        const placeholder = document.getElementById('st-cam-placeholder');
+        const video = document.getElementById('st-cam-video');
+
+        if (startBtn) startBtn.style.display = active ? 'none' : 'inline-flex';
+        if (stopBtn) stopBtn.style.display = active ? 'inline-flex' : 'none';
+        if (ovBtn) {
+            ovBtn.innerHTML = active ? '<i class="fas fa-stop"></i> Stop Camera' : '<i class="fas fa-video"></i> Start Camera';
+            ovBtn.className = active ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm';
+        }
+        if (placeholder) placeholder.style.display = active ? 'none' : 'block';
+        if (video) video.style.display = active ? 'block' : 'none';
+        if (chip && !active) {
+            chip.textContent = 'Camera Off';
+            chip.className = 'cam-status-chip';
+        }
+    }
+
+    function toggleStudentCameraFromOverview() {
+        if (stCamActive) stopStudentCamera();
+        else startStudentCamera();
+    }
+
+    async function startStudentCamera() {
+        if (stCamActive) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('Webcam API not supported in this browser.', 'error');
+            return;
+        }
+
+        const chip = document.getElementById('mon-cam-chip');
+        if (chip) { chip.textContent = 'Requesting Camera...'; chip.className = 'cam-status-chip calibrating'; }
+
+        const deviceId = document.getElementById('st-cam-select')?.value;
+        const period = 120;
+
+        try {
+            const videoConstraints = deviceId
+                ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+                : { width: { ideal: 640 }, height: { ideal: 480 } };
+            stCamStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+        } catch (err) {
+            try {
+                stCamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            } catch (err2) {
+                if (chip) { chip.textContent = 'Camera Blocked / Unavailable'; chip.className = 'cam-status-chip alert'; }
+                showToast('Could not access webcam: ' + (err2.message || 'Permission denied'), 'error');
+                return;
+            }
+        }
+
+        await populateStudentCameraDevices();
+
+        const previewVideo = document.getElementById('st-cam-video');
+        const captureVideo = document.getElementById('st-cam-capture-video');
+        previewVideo.srcObject = stCamStream;
+        captureVideo.srcObject = stCamStream;
+        await captureVideo.play().catch(() => {});
+        await previewVideo.play().catch(() => {});
+
+        stCamActive = true;
+        stAwaitingAck = false;
+        updateCameraButtonsUI(true);
+        if (chip) { chip.textContent = 'Connecting Engine...'; chip.className = 'cam-status-chip calibrating'; }
+
+        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        stCamWs = new WebSocket(`${wsProto}//${window.location.host}/ws/monitor/student/${userId}?period=${period}`);
+
+        stCamWs.onopen = () => {
+            if (chip) { chip.textContent = 'Calibrating...'; chip.className = 'cam-status-chip calibrating'; }
+            showToast('Camera started — your teacher has been notified!', 'success');
+            pushLocalStudentLog('Camera monitoring started (Teacher notified)', 'info');
+
+            stFpsTimestamp = Date.now();
+            stFrameCountWindow = 0;
+
+            stCamLoopTimer = setInterval(() => {
+                if (!stCamActive || !stCamWs || stCamWs.readyState !== WebSocket.OPEN) return;
+                if (stAwaitingAck && (Date.now() - stLastFrameSentAt) < 280) return;
+                if (!captureVideo.videoWidth || !captureVideo.videoHeight) return;
+
+                const offCanvas = document.getElementById('st-cam-capture-canvas');
+                const targetW = 560;
+                const targetH = Math.round(targetW * (captureVideo.videoHeight / captureVideo.videoWidth));
+                offCanvas.width = targetW;
+                offCanvas.height = targetH;
+                const octx = offCanvas.getContext('2d');
+                // Mirror horizontally so backend coordinates match scaleX(-1) preview
+                octx.save();
+                octx.translate(targetW, 0);
+                octx.scale(-1, 1);
+                octx.drawImage(captureVideo, 0, 0, targetW, targetH);
+                octx.restore();
+
+                const dataUrl = offCanvas.toDataURL('image/jpeg', 0.68);
+                stAwaitingAck = true;
+                stLastFrameSentAt = Date.now();
+                stCamWs.send(JSON.stringify({ type: 'frame', image: dataUrl }));
+            }, 55);
+        };
+
+        stCamWs.onmessage = (event) => {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'ENGINE_STATUS') {
+                if (chip) {
+                    chip.textContent = msg.ready ? 'Monitoring Active' : (msg.message || 'Loading AI...');
+                    chip.className = 'cam-status-chip ' + (msg.ready ? 'active' : 'calibrating');
+                }
+            } else if (msg.type === 'FRAME_RESULT') {
+                stAwaitingAck = false;
+                stFrameCountWindow++;
+                const nowMs = Date.now();
+                if (nowMs - stFpsTimestamp >= 2000) {
+                    const fps = ((stFrameCountWindow * 1000) / (nowMs - stFpsTimestamp)).toFixed(1);
+                    const fpsEl = document.getElementById('st-fps-status');
+                    if (fpsEl) fpsEl.textContent = `Live: ${fps} FPS`;
+                    stFrameCountWindow = 0;
+                    stFpsTimestamp = nowMs;
+                }
+
+                const d = msg.data;
+                if (chip) {
+                    if (d.is_calibrating) {
+                        chip.textContent = `Calibrating (${d.calibration_remaining}s)`;
+                        chip.className = 'cam-status-chip calibrating';
+                    } else if (d.current_state === 'FATIGUED') {
+                        chip.textContent = 'FATIGUED';
+                        chip.className = 'cam-status-chip alert';
+                    } else {
+                        chip.textContent = d.current_state || 'Monitoring Active';
+                        chip.className = 'cam-status-chip active';
+                    }
+                }
+
+                if (d.calibration_completed) {
+                    showToast(`Calibration complete! Baseline: ${d.baseline_blinks} blinks`, 'success');
+                    pushLocalStudentLog(`Calibration complete (Baseline: ${d.baseline_blinks} blinks)`, 'ok');
+                }
+                if (d.new_alert) {
+                    const isDist = d.new_alert.includes('DISTRACTED') && !d.new_alert.includes('FATIGUE');
+                    showToast(`${isDist ? '⚠️' : '🚨'} ${d.new_alert}`, 'error');
+                    showFatiguePopup(d.new_alert, d.alert_msg);
+                    pushLocalStudentLog(d.new_alert, isDist ? 'warn' : 'danger');
+                }
+                if (d.closed_completed_duration !== null && d.closed_completed_duration !== undefined) {
+                    const durStr = Number(d.closed_completed_duration).toFixed(1);
+                    if (d.closed_completed_is_fatigue) {
+                        const idx = stSessionLogs.findIndex(x => (x.warning_type || '').includes('HIGHLY FATIGUED'));
+                        if (idx !== -1) {
+                            stSessionLogs[idx].warning_type = `HIGHLY FATIGUED — Eyes closed for ${durStr}s`;
+                            renderStudentLogs([]);
+                        } else {
+                            pushLocalStudentLog(`HIGHLY FATIGUED — Eyes closed for ${durStr}s`, 'danger');
+                        }
+                        setTimeout(fetchStats, 200);
+                    } else {
+                        pushLocalStudentLog(`Eyes closed for ${durStr}s (>2s tracked)`, 'info');
+                    }
+                }
+
+                drawStudentOverlay(d);
+                applyStudentTelemetry(d);
+            } else if (msg.type === 'ERROR') {
+                stAwaitingAck = false;
+                showToast('Monitoring error: ' + msg.message, 'error');
+            }
+        };
+
+        stCamWs.onclose = () => {
+            if (stCamActive) stopStudentCamera(true);
+        };
+    }
+
+    function stopStudentCamera(fromSocketClose = false) {
+        const wasActive = stCamActive;
+        stCamActive = false;
+        stAwaitingAck = false;
+
+        if (stCamLoopTimer) {
+            clearInterval(stCamLoopTimer);
+            stCamLoopTimer = null;
+        }
+        if (stCamWs) {
+            try { if (!fromSocketClose) stCamWs.close(); } catch (e) {}
+            stCamWs = null;
+        }
+        if (stCamStream) {
+            stCamStream.getTracks().forEach(t => t.stop());
+            stCamStream = null;
+        }
+
+        const previewVideo = document.getElementById('st-cam-video');
+        const captureVideo = document.getElementById('st-cam-capture-video');
+        if (previewVideo) previewVideo.srcObject = null;
+        if (captureVideo) captureVideo.srcObject = null;
+
+        const overlay = document.getElementById('st-cam-overlay');
+        if (overlay) overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+
+        const fpsEl = document.getElementById('st-fps-status');
+        if (fpsEl) fpsEl.textContent = 'Idle';
+
+        updateCameraButtonsUI(false);
+        if (wasActive) {
+            pushLocalStudentLog('Camera monitoring stopped', 'info');
+            showToast('Camera stopped.', 'info');
+            setTimeout(fetchStats, 400);
+        }
+    }
+
+    window.addEventListener('beforeunload', () => {
+        if (stCamActive) stopStudentCamera();
+    });
+
+    function fetchStats() {
+        fetch(`/api/stats/user/${userId}`)
+            .then(r => { if (r.ok) return r.json(); throw new Error(); })
+            .then(data => {
+                // While live webcam stream handles real-time telemetry, only refresh DB alert logs cleanly
+                if (stCamActive) {
+                    if (Array.isArray(data.recent_logs)) renderStudentLogs(data.recent_logs);
+                    return;
+                }
+                applyStudentTelemetry(data);
+            })
+            .catch(() => {});
+    }
+    populateStudentCameraDevices();
+    fetchStats();
+    setInterval(fetchStats, 3000);
+
+    // ===== AI STATUS =====
+    fetch('/api/ai/status')
+        .then(r => r.json())
+        .then(data => {
+            const el = document.getElementById('ai-status');
+            if (data.available) {
+                el.innerHTML = '<i class="fas fa-circle" style="font-size: 8px; color: #10b981;"></i> AI Ready';
+                el.style.color = '#10b981';
+            } else {
+                el.innerHTML = '<i class="fas fa-circle" style="font-size: 8px; color: #ef4444;"></i> AI Offline';
+                el.style.color = '#ef4444';
+            }
+        })
+        .catch(() => {
+            const el = document.getElementById('ai-status');
+            el.innerHTML = '<i class="fas fa-circle" style="font-size: 8px; color: #ef4444;"></i> AI Offline';
+            el.style.color = '#ef4444';
+        });
+
+    // ===== CHAT ATTACHMENT STATE & HELPERS =====
+    let activeChatAttachment = null;
+
+    function handleChatFileUpload(file) {
+        if (!file) return;
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+        if (!['.pdf', '.docx', '.txt'].includes(ext)) {
+            showToast('Unsupported file type. Use PDF, DOCX, or TXT.', 'error');
+            return;
+        }
+
+        const pill = document.getElementById('chat-attachment-pill');
+        const nameEl = document.getElementById('chat-attachment-name');
+        if (pill && nameEl) {
+            pill.style.display = 'flex';
+            nameEl.textContent = `Uploading ${file.name}...`;
+        }
+
+        const formData = new FormData();
+        formData.append('user_id', userId);
+        formData.append('file', file);
+        formData.append('folder', 'Chat Attachments');
+
+        fetch('/api/ai/documents/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(r => { if (!r.ok) throw new Error('Upload failed'); return r.json(); })
+        .then(data => {
+            activeChatAttachment = { id: data.id, name: data.original_name };
+            if (nameEl) nameEl.textContent = data.original_name;
+            showToast(`Attached: ${data.original_name}`, 'success');
+            loadDocuments();
+        })
+        .catch(err => {
+            if (pill) pill.style.display = 'none';
+            activeChatAttachment = null;
+            showToast('Failed to upload attachment: ' + err.message, 'error');
+        });
+    }
+
+    function removeChatAttachment() {
+        activeChatAttachment = null;
+        const pill = document.getElementById('chat-attachment-pill');
+        if (pill) pill.style.display = 'none';
+        const fileInput = document.getElementById('chat-file-input');
+        if (fileInput) fileInput.value = '';
+    }
+
+    function attachExistingDoc(docId, docName) {
+        activeChatAttachment = { id: docId, name: docName };
+        const pill = document.getElementById('chat-attachment-pill');
+        const nameEl = document.getElementById('chat-attachment-name');
+        if (pill && nameEl) {
+            pill.style.display = 'flex';
+            nameEl.textContent = docName;
+        }
+        closeAttachDocModal();
+        showToast(`Attached: ${docName}`, 'success');
+    }
+
+    function openAttachDocModal() {
+        const modal = document.getElementById('attach-doc-modal');
+        const list = document.getElementById('attach-modal-doc-list');
+        if (!modal || !list) return;
+        if (!documents || documents.length === 0) {
+            list.innerHTML = '<p style="color: var(--text-muted); font-size: 13px;">No documents uploaded yet. Use the 📎 paperclip button to upload a file.</p>';
+        } else {
+            list.innerHTML = documents.map(d => `
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;">
+                    <div style="display: flex; align-items: center; gap: 10px; overflow: hidden;">
+                        <i class="fas fa-file-pdf" style="color: #ef4444; font-size: 18px;"></i>
+                        <div style="overflow: hidden;">
+                            <div style="font-size: 13px; font-weight: 600; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${escapeHtml(d.original_name)}</div>
+                            <div style="font-size: 11px; color: var(--text-light);">${(d.file_size / 1024 / 1024).toFixed(1)} MB · ${d.chunk_count} chunks</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="attachExistingDoc(${d.id}, '${escapeHtml(d.original_name)}')">Select</button>
+                </div>
+            `).join('');
+        }
+        modal.style.display = 'flex';
+    }
+
+    function closeAttachDocModal() {
+        const modal = document.getElementById('attach-doc-modal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    // ===== CHAT FUNCTIONS =====
+    function updateStudentDeleteBtn() {
+        const delBtn = document.getElementById('delete-current-chat-btn');
+        if (delBtn) delBtn.style.display = currentConvId ? 'inline-flex' : 'none';
+    }
+
+    function loadConversations() {
+        fetch(`/api/ai/conversations/${userId}`)
+            .then(r => r.json())
+            .then(data => {
+                const list = document.getElementById('chat-list');
+                if (!data.length) {
+                    list.innerHTML = '<div class="empty-state" style="padding: 30px 10px;"><p style="font-size: 12px;">No conversations yet</p></div>';
+                    updateStudentDeleteBtn();
+                    return;
+                }
+                list.innerHTML = data.map(c => `
+                    <div class="chat-list-item ${c.id === currentConvId ? 'active' : ''}" onclick="loadConversation(${c.id})">
+                        <div class="chat-list-info">
+                            <div class="title">${escapeHtml(c.title)}</div>
+                            <div class="meta">${c.message_count} messages</div>
+                        </div>
+                        <button type="button" class="chat-delete-btn" onclick="deleteConversation(${c.id}, event)" title="Delete Chat">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                `).join('');
+                updateStudentDeleteBtn();
+            });
+    }
+
+    function deleteConversation(convId, event) {
+        if (event) event.stopPropagation();
+        fetch(`/api/ai/conversations/${convId}`, { method: 'DELETE' })
+            .then(r => { if (!r.ok) throw new Error('Delete failed'); return r.json(); })
+            .then(() => {
+                if (currentConvId === convId) {
+                    newConversation();
+                }
+                showToast('Chat deleted', 'info');
+                loadConversations();
+            })
+            .catch(err => showToast('Could not delete chat: ' + err.message, 'error'));
+    }
+
+    function deleteCurrentConversation() {
+        if (!currentConvId) return;
+        deleteConversation(currentConvId);
+    }
+
+    function newConversation() {
+        currentConvId = null;
+        document.getElementById('chat-messages').innerHTML = `
+            <div class="chat-empty">
+                <i class="fas fa-comments"></i>
+                <h3>Start a conversation</h3>
+                <p style="font-size: 13px;">Ask anything about your studies — concepts, problems, or exam prep. Use 📎 to attach notes or files!</p>
+            </div>`;
+        document.querySelectorAll('.chat-list-item').forEach(i => i.classList.remove('active'));
+        updateStudentDeleteBtn();
+    }
+
+    function loadConversation(convId) {
+        currentConvId = convId;
+        fetch(`/api/ai/conversations/${convId}/messages`)
+            .then(r => r.json())
+            .then(messages => {
+                const container = document.getElementById('chat-messages');
+                container.innerHTML = messages.map(m => `
+                    <div class="message ${m.role}">${formatMessage(m.content)}</div>
+                `).join('');
+                container.scrollTop = container.scrollHeight;
+                loadConversations();
+            });
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('chat-input');
+        const message = input.value.trim();
+        if (!message) return;
+
+        const container = document.getElementById('chat-messages');
+        // Clear empty state
+        const empty = container.querySelector('.chat-empty');
+        if (empty) empty.remove();
+
+        const attached = activeChatAttachment;
+        let attachmentBadge = '';
+        if (attached) {
+            attachmentBadge = `<div style="display:inline-flex;align-items:center;gap:6px;font-size:11px;background:rgba(255,255,255,0.22);padding:3px 10px;border-radius:6px;margin-bottom:6px;font-weight:600;"><i class="fas fa-paperclip"></i> ${escapeHtml(attached.name)}</div><br>`;
+        }
+
+        // Show user message
+        container.innerHTML += `<div class="message user">${attachmentBadge}${escapeHtml(message)}</div>`;
+        input.value = '';
+        container.scrollTop = container.scrollHeight;
+
+        // Clear active attachment pill
+        removeChatAttachment();
+
+        // Show loading with live elapsed counter
+        container.innerHTML += `<div class="message assistant" id="typing-indicator"><div class="loading"><div class="spinner"></div> Thinking with Qwen3... <span id="chat-wait-sec" style="font-weight:600;color:var(--primary);">(0s)</span></div></div>`;
+        container.scrollTop = container.scrollHeight;
+        let chatSec = 0;
+        const chatWaitTimer = setInterval(() => {
+            chatSec++;
+            const el = document.getElementById('chat-wait-sec');
+            if (el) el.textContent = `(${chatSec}s)`;
+        }, 1000);
+
+        document.getElementById('send-btn').disabled = true;
+
+        fetch('/api/ai/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                user_id: userId,
+                message: message,
+                conversation_id: currentConvId,
+                doc_ids: attached ? [attached.id] : null,
+                attachment_name: attached ? attached.name : null
+            })
+        })
+        .then(r => { if (!r.ok) throw new Error('AI service unavailable'); return r.json(); })
+        .then(data => {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+            container.innerHTML += `<div class="message assistant">${formatMessage(data.response)}</div>`;
+            container.scrollTop = container.scrollHeight;
+            currentConvId = data.conversation_id;
+            loadConversations();
+        })
+        .catch(err => {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+            container.innerHTML += `<div class="message assistant" style="color: #ef4444;">Error: ${err.message}. Please check if the AI model is running.</div>`;
+            container.scrollTop = container.scrollHeight;
+        })
+        .finally(() => {
+            clearInterval(chatWaitTimer);
+            document.getElementById('send-btn').disabled = false;
+        });
+    }
+
+    // ===== DOCUMENT FUNCTIONS WITH FOLDER ORGANIZATION =====
+    function loadDocuments() {
+        Promise.all([
+            fetch(`/api/ai/documents/${userId}`).then(r => r.json()),
+            fetch(`/api/ai/documents/${userId}/folders`).then(r => r.json()).catch(() => ['General'])
+        ])
+        .then(([docs, fList]) => {
+            documents = docs || [];
+            const setF = new Set(['All', 'General', ...(fList || [])]);
+            documents.forEach(d => { if (d.folder) setF.add(d.folder); });
+            folders = Array.from(setF);
+
+            renderFolderBar();
+            updateUploadFolderSelect();
+            renderDocList();
+
+            if (documents.length > 0) {
+                ['summary', 'quiz', 'flashcard'].forEach(key => {
+                    if (!selectedDocs[key] || selectedDocs[key].length === 0) {
+                        selectedDocs[key] = [documents[0].id];
+                    }
+                    renderSelectedDocs(key);
+                });
+            } else {
+                ['summary', 'quiz', 'flashcard'].forEach(key => renderSelectedDocs(key));
+            }
+        })
+        .catch(err => console.error('Error loading documents:', err));
+    }
+
+    function renderFolderBar() {
+        const bar = document.getElementById('folder-bar');
+        if (!bar) return;
+        bar.innerHTML = folders.map(f => {
+            const count = f === 'All' 
+                ? documents.length 
+                : documents.filter(d => (d.folder || 'General') === f).length;
+            const isActive = activeFolder === f ? 'active' : '';
+            return `<div class="folder-pill ${isActive}" onclick="selectFolder('${f}')">
+                <i class="fas ${f === 'All' ? 'fa-layer-group' : 'fa-folder'}"></i>
+                <span>${f}</span>
+                <span style="opacity: 0.7; font-size: 11px;">(${count})</span>
+            </div>`;
+        }).join('');
+    }
+
+    function selectFolder(folderName) {
+        activeFolder = folderName;
+        renderFolderBar();
+        renderDocList();
+    }
+
+    function updateUploadFolderSelect() {
+        const sel = document.getElementById('upload-folder');
+        if (!sel) return;
+        const uploadFolders = folders.filter(f => f !== 'All');
+        sel.innerHTML = uploadFolders.map(f => `<option value="${f}">${f}</option>`).join('');
+    }
+
+    function promptNewFolder() {
+        const name = prompt('Enter new folder name (e.g. Unit 1, Business Intelligence, Exam Prep):');
+        if (!name || !name.trim()) return;
+        const clean = name.trim();
+        if (!folders.includes(clean)) {
+            folders.push(clean);
+        }
+        activeFolder = clean;
+        renderFolderBar();
+        updateUploadFolderSelect();
+        renderDocList();
+        showToast(`Folder "${clean}" ready. Documents can now be moved or uploaded into it.`, 'success');
+    }
+
+    function moveDocFolder(docId) {
+        const doc = documents.find(d => d.id === docId);
+        const current = doc ? (doc.folder || 'General') : 'General';
+        const existing = folders.filter(f => f !== 'All').join(', ');
+        const newFolder = prompt(`Organize "${doc ? doc.original_name : 'Document'}":\nEnter folder name to move into:\n(Existing folders: ${existing})`, current);
+        if (!newFolder || !newFolder.trim() || newFolder.trim() === current) return;
+        
+        fetch(`/api/ai/documents/${docId}/folder`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ folder: newFolder.trim() })
+        })
+        .then(r => { if (!r.ok) throw new Error('Failed to update folder'); return r.json(); })
+        .then(() => {
+            showToast(`Document moved to "${newFolder.trim()}"`, 'success');
+            loadDocuments();
+        })
+        .catch(err => showToast(err.message, 'error'));
+    }
+
+    function renderDocList() {
+        const list = document.getElementById('doc-list');
+        const count = document.getElementById('doc-count');
+        const filteredDocs = activeFolder === 'All' 
+            ? documents 
+            : documents.filter(d => (d.folder || 'General') === activeFolder);
+
+        if (count) {
+            count.textContent = `${filteredDocs.length} ${filteredDocs.length === 1 ? 'document' : 'documents'}` + 
+                (activeFolder !== 'All' ? ` in ${activeFolder}` : '');
+        }
+        
+        if (!filteredDocs.length) {
+            list.innerHTML = `<div class="empty-state">
+                <i class="fas fa-folder-open" style="font-size: 28px; opacity: 0.3; margin-bottom: 8px;"></i>
+                <p>No materials in ${activeFolder === 'All' ? 'any folder' : 'folder "' + activeFolder + '"'}.</p>
+            </div>`;
+            return;
+        }
+        list.innerHTML = filteredDocs.map(d => {
+            const iconClass = d.file_type === 'pdf' ? 'pdf' : d.file_type === 'docx' ? 'docx' : 'txt';
+            const icon = d.file_type === 'pdf' ? 'fa-file-pdf' : d.file_type === 'docx' ? 'fa-file-word' : 'fa-file-alt';
+            const size = d.file_size > 1048576 ? (d.file_size/1048576).toFixed(1) + ' MB' : (d.file_size/1024).toFixed(0) + ' KB';
+            const folderName = d.folder || 'General';
+            return `
+                <div class="doc-item">
+                    <div class="doc-icon ${iconClass}"><i class="fas ${icon}"></i></div>
+                    <div class="doc-info">
+                        <div class="name" style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                            <span>${escapeHtml(d.original_name)}</span>
+                            <span class="folder-badge"><i class="fas fa-folder"></i> ${folderName}</span>
+                        </div>
+                        <div class="meta">${size} · ${d.page_count} pages · ${d.chunk_count} chunks ${d.is_indexed ? '✅' : '⏳'}</div>
+                    </div>
+                    <div class="doc-actions" style="display: flex; gap: 8px; align-items:center;">
+                        <a href="/api/ai/documents/${d.id}/download" class="btn btn-secondary btn-sm" title="Download Document" download style="text-decoration:none;">
+                            <i class="fas fa-download"></i>
+                        </a>
+                        <button class="btn btn-secondary btn-sm" onclick="moveDocFolder(${d.id})" title="Move to Folder">
+                            <i class="fas fa-folder-open"></i>
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteDoc(${d.id})" title="Delete Document">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    function uploadFile(file) {
+        if (!file) return;
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+        if (!['.pdf', '.docx', '.txt'].includes(ext)) {
+            showToast('Unsupported file type. Use PDF, DOCX, or TXT.', 'error');
+            return;
+        }
+        
+        document.getElementById('upload-progress').style.display = 'block';
+        const folderSel = document.getElementById('upload-folder');
+        const folder = folderSel ? folderSel.value : (activeFolder !== 'All' ? activeFolder : 'General');
+        
+        const formData = new FormData();
+        formData.append('user_id', userId);
+        formData.append('file', file);
+        formData.append('folder', folder);
+        
+        fetch('/api/ai/documents/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(r => { if (!r.ok) throw new Error('Upload failed'); return r.json(); })
+        .then(data => {
+            showToast(`Document uploaded to "${folder}" and indexed successfully!`, 'success');
+            loadDocuments();
+        })
+        .catch(err => showToast('Upload failed: ' + err.message, 'error'))
+        .finally(() => {
+            document.getElementById('upload-progress').style.display = 'none';
+            document.getElementById('file-input').value = '';
+        });
+    }
+
+    function deleteDoc(docId) {
+        if (!confirm('Delete this document?')) return;
+        fetch(`/api/ai/documents/${docId}`, { method: 'DELETE' })
+            .then(() => { 
+                showToast('Document deleted', 'success'); 
+                ['summary', 'quiz', 'flashcard'].forEach(target => {
+                    if (selectedDocs[target]) {
+                        selectedDocs[target] = selectedDocs[target].filter(x => x !== docId);
+                        renderSelectedDocs(target);
+                    }
+                });
+                loadDocuments(); 
+            })
+            .catch(() => showToast('Delete failed', 'error'));
+    }
+
+    // ===== SELECTED DOCUMENTS WITH CROSS MARK ✖ =====
+    function renderSelectedDocs(target) {
+        const disp = document.getElementById('selected-docs-' + target);
+        if (!disp) return;
+        const ids = selectedDocs[target] || [];
+        if (!ids.length) {
+            disp.innerHTML = '<span style="color:var(--text-muted); font-size:12px; font-style:italic;">None selected (click "Select Documents")</span>';
+            return;
+        }
+        const html = ids.map(id => {
+            const doc = documents.find(d => d.id === id);
+            const name = doc ? doc.original_name : ('Document #' + id);
+            return `<span class="selected-doc-pill">
+                <i class="fas fa-file-pdf" style="font-size:11px; margin-right:5px; opacity:0.8;"></i>
+                <span style="max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>
+                <button type="button" class="remove-doc-btn" onclick="removeSelectedDoc('${target}', ${id})" title="Remove ${escapeHtml(name)}">
+                    <i class="fas fa-times"></i>
+                </button>
+            </span>`;
+        }).join('');
+        disp.innerHTML = `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:4px;">${html}</div>`;
+    }
+
+    function removeSelectedDoc(target, docId) {
+        if (!selectedDocs[target]) return;
+        selectedDocs[target] = selectedDocs[target].filter(id => id !== docId);
+        renderSelectedDocs(target);
+        showToast('Document removed from selection', 'info');
+    }
+
+    // ===== RAG Q&A =====
+    function askDocQuestion() {
+        const question = document.getElementById('rag-question').value.trim();
+        if (!question) return;
+
+        const answerDiv = document.getElementById('rag-answer');
+        answerDiv.style.display = 'block';
+        answerDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Searching documents and generating answer...</div>';
+
+        fetch('/api/ai/rag/query', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId, question: question })
+        })
+        .then(r => { if (!r.ok) throw new Error('Query failed'); return r.json(); })
+        .then(data => {
+            let sourcesHtml = '';
+            if (data.sources && data.sources.length) {
+                sourcesHtml = '<div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);"><strong style="font-size: 12px; color: var(--text-muted);">Sources:</strong><ul style="margin: 4px 0; padding-left: 20px;">';
+                data.sources.forEach(s => {
+                    sourcesHtml += `<li style="font-size: 12px; color: var(--text-light);">${escapeHtml(s.doc_name)} — Page ${s.page_number}</li>`;
+                });
+                sourcesHtml += '</ul></div>';
+            }
+            answerDiv.innerHTML = `<div class="summary-content">${formatMessage(data.answer)}${sourcesHtml}</div>`;
+        })
+        .catch(err => { answerDiv.innerHTML = `<p style="color: #ef4444;">Error: ${err.message}</p>`; });
+    }
+
+    // ===== DOCUMENT SELECTOR =====
+    function openDocSelector(target) {
+        docSelectorTarget = target;
+        const list = document.getElementById('doc-selector-list');
+        if (!documents.length) {
+            list.innerHTML = '<p style="color: var(--text-muted);">No documents uploaded. Upload documents first.</p>';
+        } else {
+            const selected = selectedDocs[target] || [];
+            list.innerHTML = documents.map(d => `
+                <div class="doc-checkbox-item">
+                    <input type="checkbox" value="${d.id}" ${selected.includes(d.id) ? 'checked' : ''}>
+                    <span>${escapeHtml(d.original_name)}</span>
+                </div>
+            `).join('');
+        }
+        document.getElementById('doc-selector-modal').classList.add('active');
+    }
+
+    function closeDocSelector() {
+        document.getElementById('doc-selector-modal').classList.remove('active');
+    }
+
+    function confirmDocSelection() {
+        const checkboxes = document.querySelectorAll('#doc-selector-list input[type="checkbox"]:checked');
+        selectedDocs[docSelectorTarget] = Array.from(checkboxes).map(c => parseInt(c.value));
+        renderSelectedDocs(docSelectorTarget);
+        closeDocSelector();
+    }
+
+    // ===== TYPE SELECTOR =====
+    function selectType(el, containerId) {
+        document.querySelectorAll('#' + containerId + ' .type-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+    }
+    function getSelectedType(containerId) {
+        const active = document.querySelector('#' + containerId + ' .type-btn.active');
+        return active ? active.dataset.type : 'concise';
+    }
+
+    // ===== STUDY SUMMARIES =====
+    const SUMMARY_TYPE_LABELS = {
+        concise: 'Concise',
+        detailed: 'Detailed',
+        key_concepts: 'Key Concepts',
+        key_points: 'Key Points',
+        exam_oriented: 'Exam Prep',
+        structured: 'Structured',
+        topic_wise: 'Topic-Wise',
+        revision: 'Quick Revision'
+    };
+
+    function formatTypeLabel(rawType) {
+        return SUMMARY_TYPE_LABELS[rawType] || rawType;
+    }
+
+    function generateSummary() {
+        const docIds = selectedDocs.summary;
+        if (!docIds.length) { showToast('Select documents first', 'error'); return; }
+
+        const contentCard = document.getElementById('generated-content-card');
+        const content = document.getElementById('generated-content');
+        const title = document.getElementById('generated-content-title');
+        contentCard.style.display = 'block';
+        title.textContent = 'Generating Summary...';
+        startTimer('generated-content', 'Generating summary with AI...');
+
+        fetch('/api/ai/summarize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                user_id: userId,
+                doc_ids: docIds,
+                summary_type: getSelectedType('summary-types')
+            })
+        })
+        .then(r => { if (!r.ok) throw new Error('Generation failed'); return r.json(); })
+        .then(data => {
+            title.textContent = 'Summary — ' + formatTypeLabel(data.summary_type);
+            content.innerHTML = formatMessage(data.content);
+            loadSummaryHistory();
+        })
+        .catch(err => { content.innerHTML = `<p style="color: #ef4444;">Error: ${err.message}</p>`; })
+        .finally(() => { stopTimer(); });
+    }
+
+    function loadSummaryHistory() {
+        Promise.all([
+            fetch(`/api/ai/summaries/${userId}`).then(r => r.json()),
+            fetch(`/api/ai/notes/${userId}`).then(r => r.json()).catch(() => [])
+        ]).then(([summaries, notes]) => {
+            const container = document.getElementById('summary-history');
+            const all = [
+                ...summaries.map(s => ({ ...s, kind: 'Summary' })),
+                ...notes.map(n => ({ ...n, kind: 'Notes', summary_type: n.note_type, content: n.content }))
+            ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+            if (!all.length) {
+                container.innerHTML = '<div class="empty-state" style="padding: 20px;"><p>No summaries generated yet.</p></div>';
+                return;
+            }
+            container.innerHTML = all.map(item => {
+                const rawType = item.summary_type || item.note_type;
+                const cleanPreview = (item.content || '').replace(/[#*`$|]/g, '').replace(/\s+/g, ' ').trim().substring(0, 100);
+                return `
+                <div class="history-item" onclick="showHistoryItem('${escapeHtml(item.kind)}', '${escapeHtml(rawType)}', ${item.id})">
+                    <h4>${escapeHtml(formatTypeLabel(rawType))}</h4>
+                    <div class="meta">${new Date(item.created_at).toLocaleDateString()} · ${(item.doc_names||[]).join(', ')}</div>
+                    <div class="preview">${escapeHtml(cleanPreview)}...</div>
+                </div>
+            `;
+            }).join('');
+        });
+    }
+
+    function showHistoryItem(kind, type, id) {
+        const contentCard = document.getElementById('generated-content-card');
+        const content = document.getElementById('generated-content');
+        const title = document.getElementById('generated-content-title');
+        contentCard.style.display = 'block';
+        content.innerHTML = '<div class="loading"><div class="spinner"></div> Loading...</div>';
+        
+        const endpoint = kind === 'Summary' ? 'summaries' : 'notes';
+        fetch(`/api/ai/${endpoint}/${userId}`)
+            .then(r => r.json())
+            .then(items => {
+                const item = items.find(i => i.id === id);
+                if (item) {
+                    title.textContent = 'Summary — ' + formatTypeLabel(type);
+                    content.innerHTML = formatMessage(item.content);
+                }
+            });
+    }
+
+    function copyContent() {
+        const text = document.getElementById('generated-content').innerText;
+        navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!', 'success'));
+    }
+
+    function regenerateContent() {
+        const btn = document.getElementById('btn-regenerate');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Regenerating...';
+        }
+        generateSummary();
+        setTimeout(() => {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-arrows-rotate"></i> Regenerate';
+            }
+        }, 1200);
+    }
+
+    // ===== QUIZ FUNCTIONS =====
+    function generateQuiz() {
+        const docIds = selectedDocs.quiz;
+        if (!docIds.length) { showToast('Select documents first', 'error'); return; }
+
+        document.getElementById('quiz-loading').style.display = 'block';
+        document.getElementById('quiz-area').innerHTML = '';
+        startTimer('quiz-loading', 'Generating quiz questions with AI...');
+
+        fetch('/api/ai/quiz/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                user_id: userId,
+                doc_ids: docIds,
+                num_questions: parseInt(document.getElementById('quiz-num').value),
+                difficulty: document.getElementById('quiz-difficulty').value
+            })
+        })
+        .then(r => { if (!r.ok) throw new Error('Generation failed'); return r.json(); })
+        .then(data => {
+            currentQuiz = data;
+            renderQuiz(data);
+        })
+        .catch(err => {
+            document.getElementById('quiz-area').innerHTML = `<p style="color: #ef4444;">Error: ${err.message}</p>`;
+        })
+        .finally(() => { 
+            stopTimer();
+            document.getElementById('quiz-loading').style.display = 'none'; 
+        });
+    }
+
+    function renderQuiz(quiz) {
+        const area = document.getElementById('quiz-area');
+        let html = `<div style="margin-bottom: 16px;"><h3>${escapeHtml(quiz.title)}</h3>
+            <span style="font-size: 13px; color: var(--text-muted);">${quiz.question_count} questions · ${quiz.source_docs.join(', ')}</span></div>`;
+        
+        quiz.questions.forEach((q, i) => {
+            html += `<div class="quiz-question" data-qid="${q.id}">
+                <div class="q-number">Question ${i + 1} <span class="q-type ${q.question_type}">${q.question_type.replace('_', '/')}</span></div>
+                <div class="q-text">${escapeHtml(q.question)}</div>`;
+            
+            if (q.question_type === 'short_answer') {
+                html += `<input class="short-answer-input" data-qid="${q.id}" placeholder="Type your answer...">`;
+            } else {
+                q.options.forEach(opt => {
+                    html += `<div class="option-item" onclick="selectOption(this, ${q.id})" data-answer="${escapeHtml(opt)}">
+                        <div class="option-radio"></div>
+                        <span>${escapeHtml(opt)}</span>
+                    </div>`;
+                });
+            }
+            html += '</div>';
+        });
+        
+        html += `<button class="btn btn-primary" onclick="submitQuiz(${quiz.id})" style="margin-top: 10px;">
+            <i class="fas fa-check-circle"></i> Submit Quiz
+        </button>`;
+        area.innerHTML = html;
+    }
+
+    function selectOption(el, qid) {
+        const parent = el.closest('.quiz-question');
+        parent.querySelectorAll('.option-item').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+
+    function submitQuiz(quizId) {
+        const answers = {};
+        currentQuiz.questions.forEach(q => {
+            if (q.question_type === 'short_answer') {
+                const input = document.querySelector(`input[data-qid="${q.id}"]`);
+                answers[q.id] = input ? input.value : '';
+            } else {
+                const selected = document.querySelector(`.quiz-question[data-qid="${q.id}"] .option-item.selected`);
+                answers[q.id] = selected ? selected.dataset.answer : '';
+            }
+        });
+
+        fetch(`/api/ai/quiz/${quizId}/submit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId, answers: answers })
+        })
+        .then(r => r.json())
+        .then(data => {
+            renderQuizResults(data);
+            loadQuizHistory();
+        })
+        .catch(err => showToast('Submission failed', 'error'));
+    }
+
+    function renderQuizResults(result) {
+        const area = document.getElementById('quiz-area');
+        let html = `<div class="quiz-result">
+            <div class="score">${result.score}/${result.total}</div>
+            <div class="label">${result.percentage}% — ${result.percentage >= 70 ? '🎉 Great Job!' : result.percentage >= 50 ? '👍 Good Effort!' : '📚 Keep Studying!'}</div>
+        </div>`;
+        
+        result.results.forEach((r, i) => {
+            html += `<div class="quiz-question" style="border-left: 4px solid ${r.is_correct ? '#10b981' : '#ef4444'};">
+                <div class="q-number">Question ${i + 1} ${r.is_correct ? '✅' : '❌'}</div>
+                <div class="q-text">${escapeHtml(r.question)}</div>
+                <p style="font-size: 13px;"><strong>Your answer:</strong> ${escapeHtml(r.user_answer || '(no answer)')}</p>
+                <p style="font-size: 13px; color: #10b981;"><strong>Correct:</strong> ${escapeHtml(r.correct_answer)}</p>
+                ${r.explanation ? `<p style="font-size: 13px; color: var(--text-light); margin-top: 8px; padding: 8px; background: #f8fafc; border-radius: 6px;"><em>${escapeHtml(r.explanation)}</em></p>` : ''}
+            </div>`;
+        });
+        area.innerHTML = html;
+    }
+
+    function loadQuizHistory() {
+        fetch(`/api/ai/quiz/attempts/${userId}`)
+            .then(r => r.json())
+            .then(attempts => {
+                const container = document.getElementById('quiz-history');
+                if (!attempts.length) {
+                    container.innerHTML = '<div class="empty-state" style="padding: 20px;"><p>No quizzes taken yet.</p></div>';
+                    return;
+                }
+                container.innerHTML = attempts.map(a => `
+                    <div class="history-item">
+                        <h4>${escapeHtml(a.quiz_title)}</h4>
+                        <div class="meta">${new Date(a.completed_at).toLocaleDateString()} · Score: ${a.score}/${a.total} (${a.percentage}%)</div>
+                    </div>
+                `).join('');
+            });
+    }
+
+    // ===== FLASHCARD FUNCTIONS =====
+    function generateFlashcards() {
+        const docIds = selectedDocs.flashcard;
+        if (!docIds.length) { showToast('Select documents first', 'error'); return; }
+
+        document.getElementById('fc-loading').style.display = 'block';
+        document.getElementById('fc-deck-view').style.display = 'none';
+        startTimer('fc-loading', 'Generating flashcards with AI...');
+
+        fetch('/api/ai/flashcards/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                user_id: userId,
+                doc_ids: docIds,
+                num_cards: parseInt(document.getElementById('fc-num').value)
+            })
+        })
+        .then(r => { if (!r.ok) throw new Error('Generation failed'); return r.json(); })
+        .then(data => {
+            showToast('Flashcard deck created!', 'success');
+            loadFlashcardDecks();
+            openDeck(data.id);
+        })
+        .catch(err => showToast('Generation failed: ' + err.message, 'error'))
+        .finally(() => { 
+            stopTimer();
+            document.getElementById('fc-loading').style.display = 'none'; 
+        });
+    }
+
+    function loadFlashcardDecks() {
+        fetch(`/api/ai/flashcards/decks/${userId}`)
+            .then(r => r.json())
+            .then(decks => {
+                const container = document.getElementById('fc-decks');
+                if (!decks.length) {
+                    container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1; padding: 20px;"><p>No flashcard decks yet.</p></div>';
+                    return;
+                }
+                container.innerHTML = decks.map(d => `
+                    <div class="deck-card" onclick="openDeck(${d.id})">
+                        <h4>🃏 ${escapeHtml(d.title)}</h4>
+                        <div class="meta">${d.card_count} cards · ${new Date(d.created_at).toLocaleDateString()}</div>
+                        <div class="meta">${d.source_docs.join(', ')}</div>
+                    </div>
+                `).join('');
+            });
+    }
+
+    function openDeck(deckId) {
+        fetch(`/api/ai/flashcards/deck/${deckId}?user_id=${userId}`)
+            .then(r => r.json())
+            .then(deck => {
+                currentDeckCards = deck.cards;
+                currentCardIndex = 0;
+                renderFlashcard();
+                document.getElementById('fc-deck-view').style.display = 'block';
+                document.getElementById('fc-decks-card').style.display = 'none';
+            });
+    }
+
+    function renderFlashcard() {
+        if (!currentDeckCards.length) return;
+        const card = currentDeckCards[currentCardIndex];
+        const view = document.getElementById('fc-deck-view');
+        view.innerHTML = `
+            <div class="flashcard-container">
+                <div style="margin-bottom: 16px; width: 100%; max-width: 540px; display: flex; justify-content: space-between; align-items: center;">
+                    <button class="btn btn-secondary btn-sm" onclick="closeDeckView()">
+                        <i class="fas fa-arrow-left"></i> Back to Decks
+                    </button>
+                    <span style="font-size: 12px; color: var(--text-muted); font-weight: 500;">Topic: ${escapeHtml(card.topic)}</span>
+                </div>
+
+                <div class="flashcard-wrapper">
+                    <button class="fc-card-arrow fc-card-arrow-left" onclick="event.stopPropagation(); prevCard()" ${currentCardIndex === 0 ? 'disabled' : ''} title="Previous Card (←)">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+
+                    <div class="flashcard" id="flashcard" onclick="document.getElementById('flashcard').classList.toggle('flipped')">
+                        <div class="flashcard-inner">
+                            <div class="flashcard-front">
+                                <div class="label">Question · Card ${currentCardIndex + 1} / ${currentDeckCards.length}</div>
+                                <div class="text">${escapeHtml(card.front)}</div>
+                            </div>
+                            <div class="flashcard-back">
+                                <div class="label">Answer · Card ${currentCardIndex + 1} / ${currentDeckCards.length}</div>
+                                <div class="text">${escapeHtml(card.back)}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="fc-card-arrow fc-card-arrow-right" onclick="event.stopPropagation(); nextCard()" ${currentCardIndex === currentDeckCards.length - 1 ? 'disabled' : ''} title="Next Card (→)">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <div class="flashcard-counter" style="margin-bottom: 14px; text-align: center; font-size: 14px; font-weight: 600; color: var(--text-light);">${currentCardIndex + 1} / ${currentDeckCards.length}</div>
+                <div class="flashcard-actions">
+                    <button class="btn btn-know btn-sm" onclick="markCard(${card.id}, 'know')">
+                        <i class="fas fa-check"></i> Know
+                    </button>
+                    <button class="btn btn-revision btn-sm" onclick="markCard(${card.id}, 'need_revision')">
+                        <i class="fas fa-redo"></i> Need Revision
+                    </button>
+                </div>
+            </div>`;
+    }
+
+    // Keyboard navigation for student flashcards
+    document.addEventListener('keydown', (e) => {
+        const fcSection = document.getElementById('section-flashcards');
+        if (fcSection && fcSection.classList.contains('active') && typeof currentDeckCards !== 'undefined' && currentDeckCards && currentDeckCards.length) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (e.key === 'ArrowLeft') {
+                prevCard();
+            } else if (e.key === 'ArrowRight') {
+                nextCard();
+            } else if (e.key === ' ' || e.key === 'Enter') {
+                const fc = document.getElementById('flashcard');
+                if (fc) fc.classList.toggle('flipped');
+                e.preventDefault();
+            }
+        }
+    });
+
+    function prevCard() { if (currentCardIndex > 0) { currentCardIndex--; renderFlashcard(); } }
+    function nextCard() { if (currentCardIndex < currentDeckCards.length - 1) { currentCardIndex++; renderFlashcard(); } }
+
+    function markCard(cardId, status) {
+        fetch(`/api/ai/flashcards/${cardId}/progress`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId, status: status })
+        })
+        .then(() => {
+            showToast(status === 'know' ? 'Marked as known! ✅' : 'Marked for revision 📝', 'success');
+            if (currentCardIndex < currentDeckCards.length - 1) nextCard();
+        });
+    }
+
+    function closeDeckView() {
+        document.getElementById('fc-deck-view').style.display = 'none';
+        document.getElementById('fc-decks-card').style.display = 'block';
+    }
+
+    // ===== UTILITY =====
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function formatMessage(text) {
+        if (!text) return '';
+        let cleaned = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        
+        // 1. Extract & Protect Display Math: $$...$$
+        const displayMath = [];
+        cleaned = cleaned.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
+            const id = '%%DISPLAYMATH_' + displayMath.length + '%%';
+            displayMath.push(formula.trim());
+            return id;
+        });
+        
+        // 2. Extract & Protect Inline Math: $...$
+        const inlineMath = [];
+        cleaned = cleaned.replace(/\$([^$\n]+?)\$/g, (match, formula) => {
+            const id = '%%INLINEMATH_' + inlineMath.length + '%%';
+            inlineMath.push(formula.trim());
+            return id;
+        });
+        
+        // 3. Parse Markdown safely
+        let html = '';
+        if (typeof marked !== 'undefined' && marked.parse) {
+            try {
+                html = marked.parse(cleaned);
+            } catch (e) {
+                html = fallbackMarkdown(cleaned);
+            }
+        } else {
+            html = fallbackMarkdown(cleaned);
+        }
+        
+        // 4. Re-inject and Render Display Math
+        displayMath.forEach((formula, idx) => {
+            const placeholder = '%%DISPLAYMATH_' + idx + '%%';
+            let rendered = '';
+            if (typeof katex !== 'undefined' && katex.renderToString) {
+                try {
+                    rendered = '<div class="math-display-container">' + katex.renderToString(formula, { displayMode: true, throwOnError: false }) + '</div>';
+                } catch(e) {
+                    rendered = renderFallbackMath(formula, true);
+                }
+            } else {
+                rendered = renderFallbackMath(formula, true);
+            }
+            html = html.replace(new RegExp('<p>\\s*' + placeholder + '\\s*<\\/p>', 'g'), rendered);
+            html = html.replace(new RegExp(placeholder, 'g'), rendered);
+        });
+        
+        // 5. Re-inject and Render Inline Math
+        inlineMath.forEach((formula, idx) => {
+            const placeholder = '%%INLINEMATH_' + idx + '%%';
+            let rendered = '';
+            if (typeof katex !== 'undefined' && katex.renderToString) {
+                try {
+                    rendered = katex.renderToString(formula, { displayMode: false, throwOnError: false });
+                } catch(e) {
+                    rendered = renderFallbackMath(formula, false);
+                }
+            } else {
+                rendered = renderFallbackMath(formula, false);
+            }
+            html = html.replace(new RegExp(placeholder, 'g'), rendered);
+        });
+        
+        return html;
+    }
+
+    function renderFallbackMath(formula, isDisplay) {
+        let clean = formula
+            .replace(/\\text\{([^}]+)\}/g, '$1')
+            .replace(/\\times/g, ' × ')
+            .replace(/\\sum_\{([^}]+)\}\^\{([^}]+)\}/g, '∑ (from $1 to $2)')
+            .replace(/\\sum_\{([^}]+)\}\^([a-zA-Z0-9])/g, '∑ (from $1 to $2)')
+            .replace(/\\sum/g, '∑')
+            .replace(/\\rightarrow/g, ' → ')
+            .replace(/\\longrightarrow/g, ' ⟶ ')
+            .replace(/\\quad/g, '   ')
+            .replace(/\\le/g, ' ≤ ')
+            .replace(/\\ge/g, ' ≥ ')
+            .replace(/\\neq/g, ' ≠ ')
+            .replace(/\\square/g, '□')
+            .replace(/\\bigcirc/g, '○')
+            .replace(/_\{([^}]+)\}/g, '₍$1₎')
+            .replace(/\^\{([^}]+)\}/g, '⁽$1⁾')
+            .replace(/_i/g, 'ᵢ')
+            .replace(/_j/g, 'ⱼ')
+            .replace(/_n/g, 'ₙ')
+            .replace(/_1/g, '₁')
+            .replace(/\^n/g, 'ⁿ')
+            .replace(/\{/g, '')
+            .replace(/\}/g, '')
+            .replace(/\\/g, '');
+            
+        if (isDisplay) {
+            return '<div class="math-display-container"><span class="math-fallback">' + escapeHtml(clean) + '</span></div>';
+        } else {
+            return '<span class="math-inline-fallback">' + escapeHtml(clean) + '</span>';
+        }
+    }
+
+    function fallbackMarkdown(text) {
+        let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        html = html.replace(/^(?:---|\*\*\*|___)\s*$/gm, '<hr>');
+        html = html.replace(/^&gt;\s*(.*?)$/gm, '<blockquote>$1</blockquote>');
+        html = html.replace(/^#### (.*?)$/gm, '<h4>$1</h4>');
+        html = html.replace(/^### (.*?)$/gm, '<h4>$1</h4>');
+        html = html.replace(/^## (.*?)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^# (.*?)$/gm, '<h2>$1</h2>');
+        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+        html = html.replace(/`([^`]+)`/g, '<code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;font-size:13px;">$1</code>');
+        html = html.replace(/^[\*\-] (.*?)$/gm, '<li style="margin-left:16px;">$1</li>');
+        html = html.replace(/^\d+\. (.*?)$/gm, '<li style="margin-left:16px;">$1</li>');
+        html = html.replace(/\n\n+/g, '<br><br>');
+        html = html.replace(/\n/g, '<br>');
+        return html;
+    }
+
+    // Drag and drop for upload zone
+    const uploadZone = document.getElementById('upload-zone');
+    if (uploadZone) {
+        uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.style.borderColor = 'var(--primary)'; uploadZone.style.background = 'var(--primary-bg)'; });
+        uploadZone.addEventListener('dragleave', e => { uploadZone.style.borderColor = ''; uploadZone.style.background = ''; });
+        uploadZone.addEventListener('drop', e => {
+            e.preventDefault();
+            uploadZone.style.borderColor = '';
+            uploadZone.style.background = '';
+            if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+        });
+    }
+
+    // Auto-load data on page initialization
+    document.addEventListener('DOMContentLoaded', () => {
+        loadDocuments();
+        loadFlashcardDecks();
+        loadSummaryHistory();
+        loadQuizHistory();
+    });
+    // Immediate fallback load
+    loadDocuments();
+    </script>
+</body>
+</html>
+

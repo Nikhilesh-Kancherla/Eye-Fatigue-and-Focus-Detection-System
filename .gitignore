@@ -1,42 +1,46 @@
-# Python Cache
+# Byte-compiled / optimized / DLL files
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-env/
-venv/
-.env/
-.venv/
-env.bak/
-venv.bak/
+*.py[cod]
+*$py.class
 
-# Environment Variables
-.env
-.flaskenv
-
-# Data and Logs
+# Data files
 data/
 *.csv
 *.txt
-*.log
+!requirements.txt
+!README.md
 
-# Machine Learning Models (Heavy)
+# Model files (keep trained MobileNetV2 eye-state classifier needed for inference)
 *.keras
+!best_mobilenet_model.keras
 *.h5
-*.hdf5
-*.tflite
-*.onnx
+*.pkl
 
-# Ideas / Editor
+# IDE / Agent runtime hooks
+.github/modernize/
+
+# Database
+*.db
+
+# Uploaded documents
+uploads/
+
+# FAISS indexes
+faiss_indexes/
+
+# Environment
+.env
+venv/
+.venv/
+
+# IDE
 .vscode/
 .idea/
-*.swp
-*.swo
 
-# Project Specific
-error.txt
-evaluation_results.txt
-final_results.txt
-train_log.txt
-training_history.csv
+# OS
+.DS_Store
+Thumbs.db
+
+# Training outputs
+training_history.*
+*.log

@@ -1,0 +1,2956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusAI - Teacher Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Marked.js for textbook markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- KaTeX for math formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --primary-light: #334155;
+            --accent: #0d9488;
+            --accent-light: #14b8a6;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: rgba(255,255,255,0.08);
+            --text: #e2e8f0;
+            --text-light: #94a3b8;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --radius: 14px;
+            --shadow: 0 4px 16px rgba(0,0,0,0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 260px; background: var(--card-bg); border-right: 1px solid var(--card-border);
+            display: flex; flex-direction: column; position: fixed;
+            top: 0; left: 0; bottom: 0; z-index: 100;
+        }
+        .sidebar-brand {
+            padding: 20px 24px; border-bottom: 1px solid var(--card-border);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar-brand .logo { font-size: 24px; }
+        .sidebar-brand h2 { font-size: 18px; font-weight: 700; }
+        .sidebar-brand h2 span { color: var(--accent-light); }
+
+        .sidebar-nav { flex: 1; padding: 12px; overflow-y: auto; }
+        .nav-section-title {
+            font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+            color: #475569; padding: 12px 12px 6px; font-weight: 600;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 12px; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; color: #94a3b8; font-size: 14px; font-weight: 500;
+            margin-bottom: 2px;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .nav-item.active { background: var(--accent); color: #fff; }
+        .nav-item i { width: 20px; text-align: center; }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content { flex: 1; margin-left: 260px; min-width: 0; }
+        .top-bar {
+            background: var(--card-bg); border-bottom: 1px solid var(--card-border);
+            padding: 16px 32px; display: flex; justify-content: space-between;
+            align-items: center; position: sticky; top: 0; z-index: 50;
+        }
+        .top-bar h1 { font-size: 20px; font-weight: 700; }
+        .content-area { padding: 24px 32px; }
+
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* ===== OVERVIEW CARDS ===== */
+        .overview-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px;
+        }
+        .overview-card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: var(--radius); padding: 20px; text-align: center;
+        }
+        .overview-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-bottom: 8px; }
+        .overview-card .value { font-size: 32px; font-weight: 800; }
+        .overview-card .value.focus { color: #10b981; }
+        .overview-card .value.fatigue { color: #ef4444; }
+        .overview-card .value.distraction { color: #f59e0b; }
+        .overview-card .value.users { color: #3b82f6; }
+
+        /* ===== GRID + ALERTS ===== */
+        .monitor-layout {
+            display: grid; grid-template-columns: 1fr 380px; gap: 24px; min-height: calc(100vh - 260px);
+        }
+        .users-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;
+        }
+        .user-card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: var(--radius); padding: 24px; position: relative; overflow: hidden;
+        }
+        .user-card .state-indicator {
+            position: absolute; top: 0; left: 0; right: 0; height: 3px;
+        }
+        .state-indicator.FOCUSED { background: linear-gradient(90deg, #10b981, #34d399); }
+        .state-indicator.FATIGUED { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .state-indicator.DISTRACTED { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .state-indicator.UNKNOWN, .state-indicator.CALIBRATING { background: #475569; }
+
+        .user-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .user-name { font-size: 16px; font-weight: 700; }
+        .state-badge {
+            padding: 4px 12px; border-radius: 20px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+        }
+        .state-badge.FOCUSED { background: rgba(16,185,129,0.15); color: #10b981; }
+        .state-badge.FATIGUED { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .state-badge.DISTRACTED { background: rgba(245,158,11,0.15); color: #f59e0b; }
+        .state-badge.UNKNOWN, .state-badge.CALIBRATING { background: rgba(100,116,139,0.15); color: #94a3b8; }
+
+        .stat-row { margin-bottom: 10px; }
+        .stat-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+        .stat-label .pct { font-weight: 700; }
+        .progress-bar { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 3px; transition: width 0.6s; }
+        .progress-fill.focus { background: linear-gradient(90deg, #10b981, #34d399); }
+        .progress-fill.fatigue { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .progress-fill.distraction { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+
+        .warning-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            margin-top: 8px; padding: 4px 10px; border-radius: 6px;
+            background: rgba(239,68,68,0.1); color: #ef4444;
+            font-size: 12px; font-weight: 600;
+        }
+
+        /* Alerts */
+        .alerts-panel {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: var(--radius); padding: 20px;
+            display: flex; flex-direction: column; max-height: calc(100vh - 260px);
+        }
+        .alerts-panel h2 {
+            font-size: 14px; font-weight: 600; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px;
+            padding-bottom: 12px; border-bottom: 1px solid var(--card-border);
+        }
+        .alerts-feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .alert-item {
+            background: rgba(239,68,68,0.08); border-left: 3px solid #ef4444;
+            border-radius: 0 8px 8px 0; padding: 12px 14px;
+            font-size: 13px; color: #cbd5e1; animation: fadeIn 0.3s;
+        }
+        .alert-item .time { font-size: 10px; color: #475569; margin-top: 4px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ===== TEACHER AI FEATURES ===== */
+        .card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: var(--radius); overflow: hidden; margin-bottom: 20px;
+        }
+        .card-header {
+            padding: 16px 20px; border-bottom: 1px solid var(--card-border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .card-header h3 { font-size: 15px; font-weight: 600; }
+        .card-body { padding: 20px; }
+
+        .btn {
+            padding: 10px 20px; border-radius: 8px; border: none;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; display: inline-flex;
+            align-items: center; gap: 8px;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-light); }
+        .btn-secondary { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--card-border); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+        .btn-danger { background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+        .btn-danger:hover { background: rgba(239,68,68,0.2); }
+        .btn-sm { padding: 6px 14px; font-size: 13px; }
+        .btn-reset {
+            padding: 8px 18px; background: rgba(239,68,68,0.15);
+            color: #f87171; border: 1px solid rgba(239,68,68,0.3);
+            border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+        }
+        .btn-reset:hover { background: rgba(239,68,68,0.3); }
+
+        /* Upload zone */
+        .upload-zone {
+            border: 2px dashed var(--card-border); border-radius: var(--radius);
+            padding: 40px; text-align: center; cursor: pointer; transition: all 0.3s;
+        }
+        .upload-zone:hover { border-color: var(--accent); background: rgba(13,148,136,0.05); }
+        .upload-zone i { font-size: 36px; color: var(--accent); margin-bottom: 12px; }
+
+        .doc-list { display: flex; flex-direction: column; gap: 10px; }
+        .doc-item {
+            display: flex; align-items: center; gap: 14px;
+            padding: 14px 18px; background: rgba(255,255,255,0.03);
+            border-radius: 10px; border: 1px solid var(--card-border);
+        }
+        .doc-icon {
+            width: 42px; height: 42px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 18px;
+        }
+        .doc-icon.pdf { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .doc-icon.docx { background: rgba(59,130,246,0.15); color: #3b82f6; }
+        .doc-icon.txt { background: rgba(16,185,129,0.15); color: #10b981; }
+        .doc-info { flex: 1; }
+        .doc-info .name { font-size: 14px; font-weight: 500; }
+        .doc-info .meta { font-size: 12px; color: var(--text-muted); }
+
+        /* Generated content (Textbook-Grade Typography) */
+        .summary-content {
+            background: rgba(255,255,255,0.03); border-radius: 12px; padding: 28px 32px;
+            border: 1px solid var(--card-border); font-size: 14.5px; line-height: 1.8;
+            white-space: normal; max-height: 70vh; overflow-y: auto; color: #cbd5e1;
+            overflow-wrap: break-word;
+        }
+        .summary-content h1, .summary-content h2, .summary-content h3, .summary-content h4 {
+            color: #f8fafc; font-weight: 700; margin-top: 24px; margin-bottom: 12px;
+            letter-spacing: -0.2px; line-height: 1.3;
+        }
+        .summary-content h1 { font-size: 22px; color: var(--accent-light); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px; }
+        .summary-content h2 { font-size: 18px; color: #38bdf8; margin-top: 22px; }
+        .summary-content h3 { font-size: 16px; color: #a7f3d0; margin-top: 18px; }
+        .summary-content h4 { font-size: 14.5px; color: #fde047; margin-top: 14px; }
+        .summary-content p { margin-bottom: 14px; color: #cbd5e1; }
+        .summary-content strong { color: #f1f5f9; font-weight: 600; }
+        .summary-content em { color: #93c5fd; font-style: italic; }
+        .summary-content hr {
+            border: none; height: 1px; background: linear-gradient(90deg, rgba(20,184,166,0.6), rgba(255,255,255,0.1), transparent);
+            margin: 24px 0;
+        }
+        .summary-content blockquote {
+            border-left: 3px solid var(--accent); background: rgba(13,148,136,0.08);
+            padding: 12px 18px; border-radius: 0 8px 8px 0; margin: 16px 0;
+            color: #99f6e4; font-style: italic;
+        }
+        .summary-content ul, .summary-content ol {
+            margin: 12px 0 16px 24px; color: #cbd5e1;
+        }
+        .summary-content li { margin-bottom: 8px; line-height: 1.7; }
+        .summary-content code {
+            background: rgba(255,255,255,0.08); color: #38bdf8; padding: 2px 7px;
+            border-radius: 5px; font-size: 13px; font-family: monospace;
+        }
+        .summary-content pre {
+            background: #0b1120; border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px; padding: 14px 18px; overflow-x: auto; margin: 14px 0;
+        }
+        .summary-content pre code { background: transparent; padding: 0; color: #f8fafc; }
+        .summary-content table {
+            width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13.5px;
+            border: 1px solid var(--card-border); border-radius: 8px; overflow: hidden;
+        }
+        .summary-content th, .summary-content td {
+            padding: 10px 14px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top;
+        }
+        .summary-content th { background: rgba(255,255,255,0.06); color: #f8fafc; font-weight: 600; }
+        .summary-content .katex { font-size: 1.08em; color: #5eead4; }
+        .math-display-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px 24px;
+            margin: 18px 0;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(20, 184, 166, 0.35);
+            border-radius: 10px;
+            overflow-x: auto;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.25);
+        }
+        .math-display-container .katex-display {
+            margin: 0 !important;
+            color: #5eead4;
+        }
+        .math-display-container .katex {
+            font-size: 1.25em;
+            color: #5eead4;
+        }
+        .math-fallback {
+            font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+            font-size: 18px;
+            letter-spacing: 0.8px;
+            color: #5eead4;
+            font-weight: 500;
+        }
+        .math-inline-fallback {
+            font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+            color: #5eead4;
+            font-size: 15px;
+            padding: 0 3px;
+        }
+
+        /* ===== TEACHER FLASHCARDS INTERACTIVE DECK ===== */
+        .t-fc-container {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px 10px; max-width: 660px; margin: 0 auto;
+        }
+        .t-fc-deck-header {
+            display: flex; justify-content: space-between; align-items: center; width: 100%;
+            margin-bottom: 18px; flex-wrap: wrap; gap: 10px;
+        }
+        .t-fc-deck-title { font-size: 15px; font-weight: 600; color: var(--text); }
+        .t-fc-view-toggle { display: flex; gap: 6px; }
+        .t-fc-view-btn {
+            background: rgba(255,255,255,0.05); border: 1px solid var(--card-border);
+            color: var(--text-light); padding: 5px 12px; border-radius: 8px; font-size: 12px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .t-fc-view-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+        
+        /* Flashcard On-Card Navigation Wrapper & Arrows */
+        .t-flashcard-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 620px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .t-fc-card-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 25;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .t-fc-card-arrow-left {
+            left: 4px;
+        }
+        .t-fc-card-arrow-right {
+            right: 4px;
+        }
+        .t-fc-card-arrow:hover:not(:disabled) {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent-light);
+            transform: translateY(-50%) scale(1.15);
+            box-shadow: 0 0 20px rgba(13, 148, 136, 0.75);
+        }
+        .t-fc-card-arrow:disabled {
+            opacity: 0.2;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .t-flashcard {
+            width: 100%; max-width: 580px; height: 320px; perspective: 1200px;
+            cursor: pointer; margin-bottom: 0; position: relative; user-select: none;
+        }
+        .t-flashcard-inner {
+            position: relative; width: 100%; height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .t-flashcard.flipped .t-flashcard-inner { transform: rotateY(180deg); }
+        
+        .t-fc-front, .t-fc-back {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; -webkit-backface-visibility: hidden;
+            border-radius: var(--radius); padding: 30px 34px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .t-fc-front {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+        }
+        .t-fc-back {
+            background: linear-gradient(145deg, #0f766e, #134e4a);
+            color: #ffffff;
+            transform: rotateY(180deg);
+        }
+        .t-fc-badge {
+            font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+            font-weight: 700; color: var(--accent-light);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .t-fc-back .t-fc-badge { color: rgba(255,255,255,0.85); }
+        .t-fc-body {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            text-align: center; padding: 12px 0;
+        }
+        .t-fc-front .t-fc-text { font-size: 19px; font-weight: 600; color: #f8fafc; line-height: 1.5; }
+        .t-fc-back .t-fc-text { font-size: 16px; font-weight: 400; color: #f1f5f9; line-height: 1.6; }
+        .t-fc-hint {
+            font-size: 11px; color: var(--text-muted); text-align: center;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .t-fc-back .t-fc-hint { color: rgba(255,255,255,0.7); }
+        
+        .t-fc-controls {
+            display: flex; align-items: center; justify-content: center; gap: 16px;
+            margin-bottom: 14px;
+        }
+        .t-fc-nav-btn {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: rgba(255,255,255,0.06); border: 1px solid var(--card-border);
+            color: #fff; font-size: 16px; cursor: pointer; display: flex;
+            align-items: center; justify-content: center; transition: all 0.2s;
+        }
+        .t-fc-nav-btn:hover:not(:disabled) {
+            background: var(--accent); transform: scale(1.08); border-color: var(--accent);
+        }
+        .t-fc-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .t-fc-counter { font-size: 14px; font-weight: 600; color: var(--text-light); min-width: 90px; text-align: center; }
+        
+        .t-fc-actions {
+            display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+        }
+        .t-fc-btn-know {
+            background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3);
+            color: #34d399; padding: 7px 14px; border-radius: 8px; font-size: 13px;
+            font-weight: 500; cursor: pointer; transition: all 0.2s;
+        }
+        .t-fc-btn-know:hover { background: #10b981; color: #fff; }
+        .t-fc-btn-review {
+            background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3);
+            color: #fbbf24; padding: 7px 14px; border-radius: 8px; font-size: 13px;
+            font-weight: 500; cursor: pointer; transition: all 0.2s;
+        }
+        .t-fc-btn-review:hover { background: #f59e0b; color: #fff; }
+        .t-fc-btn-regen {
+            background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3);
+            color: #60a5fa; padding: 7px 14px; border-radius: 8px; font-size: 13px;
+            font-weight: 500; cursor: pointer; transition: all 0.2s;
+        }
+        .t-fc-btn-regen:hover { background: #3b82f6; color: #fff; }
+
+        /* ===== TEACHER QUIZ INTERACTIVE ===== */
+        .t-quiz-wrapper { margin-top: 20px; }
+        .t-quiz-header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);
+            padding: 16px 20px; border-radius: var(--radius); margin-bottom: 20px;
+            flex-wrap: wrap; gap: 10px;
+        }
+        .t-quiz-title { font-size: 17px; font-weight: 700; color: #fff; }
+        .t-quiz-meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+        
+        .t-quiz-q-card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: var(--radius); padding: 22px 24px; margin-bottom: 18px;
+            transition: all 0.2s;
+        }
+        .t-quiz-q-card.eval-correct { border-left: 5px solid #10b981; }
+        .t-quiz-q-card.eval-incorrect { border-left: 5px solid #ef4444; }
+        
+        .t-quiz-q-top {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+        }
+        .t-quiz-q-num {
+            font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--accent-light);
+        }
+        .t-quiz-q-badge {
+            font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600;
+        }
+        .t-quiz-q-badge.mcq { background: rgba(59,130,246,0.15); color: #60a5fa; }
+        .t-quiz-q-badge.true_false { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        .t-quiz-q-badge.short_answer { background: rgba(16,185,129,0.15); color: #34d399; }
+        
+        .t-quiz-q-text {
+            font-size: 16px; font-weight: 600; color: #f1f5f9; line-height: 1.5; margin-bottom: 16px;
+        }
+        
+        .t-option-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: rgba(255,255,255,0.02);
+            cursor: pointer; margin-bottom: 8px; transition: all 0.2s;
+        }
+        .t-option-item:hover {
+            background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15);
+        }
+        .t-option-item.selected {
+            background: rgba(13,148,136,0.18); border-color: var(--accent); color: #fff;
+        }
+        .t-option-item.correct {
+            background: rgba(16,185,129,0.2) !important; border-color: #10b981 !important; color: #a7f3d0 !important;
+        }
+        .t-option-item.incorrect {
+            background: rgba(239,68,68,0.2) !important; border-color: #ef4444 !important; color: #fca5a5 !important;
+        }
+        .t-option-radio {
+            width: 20px; height: 20px; border-radius: 50%;
+            border: 2px solid var(--text-muted); display: flex; align-items: center;
+            justify-content: center; flex-shrink: 0; transition: all 0.2s;
+        }
+        .t-option-item.selected .t-option-radio {
+            border-color: var(--accent); background: var(--accent);
+            box-shadow: 0 0 8px rgba(13,148,136,0.6);
+        }
+        .t-option-item.correct .t-option-radio {
+            border-color: #10b981; background: #10b981;
+        }
+        .t-option-item.incorrect .t-option-radio {
+            border-color: #ef4444; background: #ef4444;
+        }
+        .t-option-text { font-size: 14.5px; flex: 1; }
+        
+        .t-short-input {
+            width: 100%; padding: 12px 16px; border-radius: 10px;
+            background: rgba(15,23,42,0.8); border: 1px solid var(--card-border);
+            color: #fff; font-size: 14.5px; font-family: inherit; outline: none;
+            transition: all 0.2s;
+        }
+        .t-short-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(13,148,136,0.2); }
+        
+        .t-quiz-actions {
+            display: flex; gap: 12px; margin-top: 24px; align-items: center; flex-wrap: wrap;
+        }
+        
+        /* Quiz Results Banner */
+        .t-quiz-results-banner {
+            background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));
+            border: 1px solid var(--accent); border-radius: var(--radius);
+            padding: 28px; text-align: center; margin-bottom: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+        .t-quiz-score-val {
+            font-size: 48px; font-weight: 800; color: var(--accent-light);
+            line-height: 1; margin-bottom: 8px;
+        }
+        .t-quiz-score-label {
+            font-size: 15px; color: var(--text-light); margin-bottom: 16px;
+        }
+        .t-explanation-box {
+            background: rgba(15,23,42,0.6); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px; padding: 12px 16px; margin-top: 14px; font-size: 13.5px;
+            color: #cbd5e1; line-height: 1.6;
+        }
+
+        .type-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .type-btn {
+            padding: 8px 16px; border-radius: 20px; border: 1px solid var(--card-border);
+            background: transparent; color: var(--text-light); cursor: pointer; font-size: 13px;
+            font-weight: 500; transition: all 0.2s;
+        }
+        .type-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .type-btn:hover:not(.active) { background: rgba(255,255,255,0.05); }
+
+        select {
+            padding: 8px 12px; border-radius: 8px; border: 1px solid var(--card-border);
+            font-size: 14px; font-family: inherit; background: var(--bg); color: var(--text); cursor: pointer;
+        }
+
+        .loading { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 14px; padding: 20px; }
+        .spinner { width: 20px; height: 20px; border: 2px solid var(--card-border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+
+        /* Modal */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6); z-index: 200; justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--card-bg); border-radius: var(--radius); width: 480px; max-height: 80vh; overflow-y: auto; }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-light); }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 16px 20px; border-top: 1px solid var(--card-border); display: flex; justify-content: flex-end; gap: 8px; }
+        .doc-checkbox-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
+        .doc-checkbox-item:hover { background: rgba(255,255,255,0.05); }
+        .doc-checkbox-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+        .ws-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b; }
+        .ws-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; transition: background 0.3s; }
+        .ws-dot.connected { background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+        .no-data { text-align: center; color: #475569; font-size: 14px; padding: 40px 20px; }
+
+        /* Toast */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+        .toast { padding: 14px 20px; border-radius: 10px; color: #fff; font-size: 14px; font-weight: 500; min-width: 280px; animation: slideIn 0.3s; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .toast.success { background: #10b981; }
+        .toast.error { background: #ef4444; }
+        .toast.info { background: #3b82f6; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* Selected Document Pill with Remove Cross */
+        .selected-doc-pill {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(20, 184, 166, 0.15);
+            border: 1px solid rgba(20, 184, 166, 0.35);
+            color: #2dd4bf;
+            padding: 4px 8px 4px 10px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 500;
+            margin: 2px 4px 2px 0;
+            transition: all 0.2s;
+        }
+        .selected-doc-pill .remove-doc-btn {
+            background: none;
+            border: none;
+            color: #f87171;
+            margin-left: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            padding: 0 2px;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 50%;
+            transition: transform 0.15s, color 0.15s;
+        }
+        .selected-doc-pill .remove-doc-btn:hover {
+            color: #ef4444;
+            transform: scale(1.25);
+        }
+
+        /* Folder Organization */
+        .folder-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            margin-bottom: 12px;
+        }
+        .folder-pill {
+            padding: 5px 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .folder-pill:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-light);
+        }
+        .folder-pill.active {
+            background: var(--accent);
+            color: #0b1120;
+            font-weight: 600;
+            border-color: var(--accent);
+        }
+        .folder-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            background: rgba(59, 130, 246, 0.12);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            padding: 2px 7px;
+            border-radius: 8px;
+            margin-left: 8px;
+            font-weight: 500;
+        }
+        /* ===== TEACHER AI ASSISTANT CHAT ===== */
+        .t-chat-list-item {
+            padding: 10px 12px; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; background: rgba(255,255,255,0.03); border: 1px solid transparent;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .t-chat-list-item:hover { background: rgba(255,255,255,0.07); }
+        .t-chat-list-item.active { background: rgba(13, 148, 136, 0.15); border-color: rgba(13, 148, 136, 0.4); color: #2dd4bf; }
+        .t-chat-list-info { min-width: 0; flex: 1; }
+        .t-chat-list-item .title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f1f5f9; }
+        .t-chat-list-item .meta { font-size: 11px; color: var(--text-light); margin-top: 3px; }
+        .t-chat-delete-btn {
+            background: transparent; border: none; color: #64748b; cursor: pointer;
+            padding: 5px 7px; border-radius: 6px; font-size: 12px; flex-shrink: 0; transition: all 0.15s;
+        }
+        .t-chat-delete-btn:hover { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        
+        .t-message {
+            max-width: 82%; padding: 14px 18px; border-radius: 14px;
+            font-size: 14px; line-height: 1.6;
+        }
+        .t-message.user {
+            align-self: flex-end; background: #0d9488; color: #fff;
+            border-bottom-right-radius: 4px; box-shadow: 0 2px 8px rgba(13, 148, 136, 0.3);
+        }
+        .t-message.assistant {
+            align-self: flex-start; background: #1e293b; color: #e2e8f0;
+            border: 1px solid rgba(255,255,255,0.08); border-bottom-left-radius: 4px;
+        }
+        .t-message.assistant pre {
+            background: #0f172a; padding: 12px; border-radius: 8px;
+            overflow-x: auto; margin: 10px 0; border: 1px solid rgba(255,255,255,0.06);
+        }
+        .t-message.assistant code { font-size: 13px; color: #2dd4bf; }
+        .t-message.assistant table {
+            width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px;
+        }
+        .t-message.assistant th, .t-message.assistant td {
+            border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; text-align: left;
+        }
+        .t-message.assistant th { background: rgba(13, 148, 136, 0.15); color: #2dd4bf; font-weight: 600; }
+        .t-message.assistant blockquote {
+            border-left: 3px solid #0d9488; padding-left: 12px; margin: 10px 0; color: #94a3b8; font-style: italic;
+        }
+
+        /* ===== CLASSROOM MULTI-STUDENT CAMERA & NOTIFICATIONS ===== */
+        .state-indicator.NO_FACE { background: #64748b; }
+        .state-badge.NO_FACE { background: rgba(100,116,139,0.2); color: #94a3b8; }
+
+        .source-badge {
+            font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px;
+            margin-left: 6px; vertical-align: middle;
+        }
+        .source-badge.portal { background: rgba(59,130,246,0.16); color: #60a5fa; }
+        .source-badge.classroom { background: rgba(13,148,136,0.18); color: #2dd4bf; }
+        .source-badge.cli { background: rgba(168,85,247,0.16); color: #c084fc; }
+
+        .user-biometrics {
+            display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.06); font-size: 11.5px; color: var(--text-muted);
+        }
+        .user-biometrics strong { color: #e2e8f0; }
+
+        .alert-item.notify {
+            background: rgba(13,148,136,0.12); border-left-color: #14b8a6; color: #ccfbf1;
+        }
+
+        .classroom-panel {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: var(--radius); margin-bottom: 24px; overflow: hidden;
+        }
+        .classroom-panel-header {
+            padding: 16px 20px; border-bottom: 1px solid var(--card-border);
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px;
+        }
+        .classroom-controls {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        }
+        .classroom-controls select, .classroom-controls input {
+            background: rgba(15,23,42,0.7); color: #f1f5f9;
+            border: 1px solid var(--card-border); border-radius: 8px;
+            padding: 7px 10px; font-size: 12.5px; outline: none;
+        }
+        .classroom-controls input { min-width: 220px; }
+        .classroom-controls select:focus, .classroom-controls input:focus {
+            border-color: var(--accent-light);
+        }
+        .classroom-live-body {
+            padding: 20px; display: none; grid-template-columns: 1.25fr 1fr; gap: 20px;
+        }
+        .classroom-live-body.active { display: grid; }
+        @media (max-width: 1080px) {
+            .classroom-live-body.active { grid-template-columns: 1fr; }
+        }
+        .classroom-stage {
+            position: relative; width: 100%; aspect-ratio: 16 / 9;
+            background: #020617; border-radius: 12px; overflow: hidden;
+            border: 1px solid var(--card-border);
+        }
+        .classroom-stage video {
+            width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);
+        }
+        .classroom-stage canvas {
+            position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+        }
+        .classroom-face-list {
+            display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto;
+        }
+        .classroom-face-row {
+            background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);
+            border-radius: 10px; padding: 12px 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <span class="logo">🎯</span>
+            <h2>Focus<span>AI</span></h2>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-title">Monitoring</div>
+            <div class="nav-item active" onclick="showSection('monitoring')">
+                <i class="fas fa-desktop"></i> Live Monitoring
+            </div>
+            <div class="nav-section-title" style="margin-top: 8px;">AI Tools</div>
+            <div class="nav-item" onclick="showSection('assistant')">
+                <i class="fas fa-robot"></i> AI Assistant
+            </div>
+            <div class="nav-item" onclick="showSection('materials')">
+                <i class="fas fa-file-alt"></i> Teaching Materials
+            </div>
+            <div class="nav-item" onclick="showSection('summaries')">
+                <i class="fas fa-clipboard-list"></i> Summaries
+            </div>
+            <div class="nav-item" onclick="showSection('quiz')">
+                <i class="fas fa-question-circle"></i> Quiz Generator
+            </div>
+            <div class="nav-item" onclick="showSection('flashcards')">
+                <i class="fas fa-layer-group"></i> Flashcard Generator
+            </div>
+            <div class="nav-section-title" style="margin-top: 14px;">Portals & Account</div>
+            <a href="/student" class="nav-item" style="text-decoration: none; color: #94a3b8; display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
+                <span><i class="fas fa-user-graduate"></i> Student Portal</span>
+                <i class="fas fa-arrow-right" style="font-size: 11px; opacity: 0.6;"></i>
+            </a>
+            <a href="/" class="nav-item" style="text-decoration: none; color: #94a3b8; display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
+                <span><i class="fas fa-sign-out-alt"></i> Logout / Switch Role</span>
+                <i class="fas fa-arrow-right" style="font-size: 11px; opacity: 0.6;"></i>
+            </a>
+        </nav>
+        <div class="sidebar-user" style="padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 12px; margin-top: auto;">
+            <div class="user-avatar" id="t-user-avatar" style="width: 38px; height: 38px; border-radius: 50%; background: #0d9488; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 16px;">T</div>
+            <div class="user-info" style="overflow: hidden;">
+                <div class="name" id="t-user-name" style="font-size: 13px; font-weight: 600; color: #fff; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">Teacher</div>
+                <div class="role" id="t-user-email" style="font-size: 11px; color: #94a3b8; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">Faculty / Instructor</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <div class="top-bar">
+            <h1 id="page-title">👨‍🏫 Live Classroom Monitoring</h1>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="ws-status">
+                    <div class="ws-dot" id="ws-dot"></div>
+                    <span id="ws-label">Connecting...</span>
+                </div>
+                <a href="/student" class="btn btn-secondary btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; background: rgba(13, 148, 136, 0.2); border: 1px solid rgba(13, 148, 136, 0.4); color: #2dd4bf; cursor: pointer;">
+                    <i class="fas fa-user-graduate"></i> Student Portal <i class="fas fa-arrow-right" style="font-size: 10px; margin-left: 2px;"></i>
+                </a>
+                <a href="/" class="btn btn-secondary btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #94a3b8; cursor: pointer;">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+                <button class="btn-reset" onclick="window.location.href='/reset-database'">Reset All Data</button>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div class="toast-container" id="toast-container"></div>
+
+            <!-- Persistent offscreen capture elements so classroom camera keeps streaming across tabs -->
+            <video id="t-cam-capture-video" autoplay muted playsinline style="position: fixed; left: -9999px; width: 320px; height: 240px; opacity: 0; pointer-events: none;"></video>
+            <canvas id="t-cam-capture-canvas" style="display: none;"></canvas>
+
+            <!-- ===== MONITORING SECTION ===== -->
+            <div class="section active" id="section-monitoring">
+                <div class="overview-grid">
+                    <div class="overview-card">
+                        <div class="label">Active Users</div>
+                        <div class="value users" id="total-users">0</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="label">Avg. Focus Rate</div>
+                        <div class="value focus" id="avg-focus">—</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="label">Avg. Fatigue Rate</div>
+                        <div class="value fatigue" id="avg-fatigue">—</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="label">Avg. Distraction Rate</div>
+                        <div class="value distraction" id="avg-distraction">—</div>
+                    </div>
+                </div>
+
+                <!-- LIVE CLASSROOM MULTI-STUDENT CAMERA MONITOR (NO STUDENT LOGIN NEEDED) -->
+                <div class="classroom-panel">
+                    <div class="classroom-panel-header">
+                        <div>
+                            <h3 style="font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <span>🎥 Classroom Multi-Student Camera</span>
+                                <span class="source-badge classroom">Live Class · No Student Login Required</span>
+                                <span id="t-classroom-chip" style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">Idle</span>
+                            </h3>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
+                                Connect the classroom camera to monitor up to 5 students simultaneously during a live class.
+                            </p>
+                        </div>
+                        <div class="classroom-controls">
+                            <select id="t-cam-select" title="Select Classroom Camera">
+                                <option value="">Default Camera</option>
+                            </select>
+                            <select id="t-classroom-maxfaces" title="Max Simultaneous Students">
+                                <option value="2">Up to 2 Students</option>
+                                <option value="3">Up to 3 Students</option>
+                                <option value="5" selected>Up to 5 Students</option>
+                            </select>
+                            <span style="padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid var(--card-border);">
+                                ⏱️ 120s Cycle
+                            </span>
+                            <input type="text" id="t-classroom-names" placeholder="Optional names: Alice, Bob... (blank = auto)" />
+                            <button class="btn btn-primary btn-sm" id="t-start-classroom-btn" onclick="startClassroomCamera()">
+                                <i class="fas fa-video"></i> Connect Classroom Camera
+                            </button>
+                            <button class="btn btn-danger btn-sm" id="t-stop-classroom-btn" onclick="stopClassroomCamera()" style="display: none;">
+                                <i class="fas fa-stop"></i> Stop Camera
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="classroom-live-body" id="t-classroom-live-body">
+                        <div class="classroom-stage">
+                            <video id="t-classroom-video" autoplay muted playsinline></video>
+                            <canvas id="t-classroom-overlay"></canvas>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 13px; font-weight: 700; color: #f8fafc;">Tracked Faces in Classroom Frame</span>
+                                <span id="t-classroom-fps" style="font-size: 12px; color: #2dd4bf;">Connecting...</span>
+                            </div>
+                            <div class="classroom-face-list" id="t-classroom-face-list">
+                                <div style="color: var(--text-muted); font-size: 13px; padding: 16px; text-align: center;">
+                                    Point camera at students — faces appear automatically as Student 1, Student 2, etc.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="monitor-layout">
+                    <div>
+                        <h2 style="font-size: 16px; font-weight: 600; color: var(--text-muted); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 1px;">Individual Student Monitoring</h2>
+                        <div class="users-grid" id="users-grid">
+                            <div class="no-data">Waiting for students or classroom camera to connect...</div>
+                        </div>
+                    </div>
+                    <div class="alerts-panel">
+                        <h2>🔔 Live Alert Feed</h2>
+                        <div class="alerts-feed" id="alerts-feed"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== AI TEACHING ASSISTANT SECTION ===== -->
+            <div class="section" id="section-assistant">
+                <div style="display: flex; gap: 20px; height: calc(100vh - 170px);">
+                    <!-- CHAT SIDEBAR -->
+                    <div style="width: 280px; background: var(--card-bg); border-radius: var(--radius); border: 1px solid var(--card-border); display: flex; flex-direction: column; overflow: hidden;">
+                        <div style="padding: 16px; border-bottom: 1px solid var(--card-border);">
+                            <button class="btn btn-primary btn-sm" onclick="tNewConversation()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                <i class="fas fa-plus"></i> New Chat
+                            </button>
+                        </div>
+                        <div id="t-chat-list" style="flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
+                            <div style="padding: 30px 10px; text-align: center; color: var(--text-light); font-size: 13px;">No conversations yet</div>
+                        </div>
+                    </div>
+
+                    <!-- CHAT MAIN -->
+                    <div style="flex: 1; display: flex; flex-direction: column; background: var(--card-bg); border-radius: var(--radius); border: 1px solid var(--card-border); overflow: hidden;">
+                        <!-- HEADER -->
+                        <div style="padding: 14px 20px; border-bottom: 1px solid var(--card-border); display: flex; align-items: center; justify-content: space-between; background: rgba(15, 23, 42, 0.4);">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div style="width: 34px; height: 34px; border-radius: 8px; background: rgba(13, 148, 136, 0.2); color: #2dd4bf; display: flex; align-items: center; justify-content: center; font-size: 16px;">
+                                    <i class="fas fa-robot"></i>
+                                </div>
+                                <div>
+                                    <h3 style="font-size: 14px; font-weight: 600; margin: 0; color: #fff;">AI Teaching Assistant</h3>
+                                    <div style="font-size: 11px; color: var(--text-light);">Course Curriculum & Teaching Material Tutor Active</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="tOpenAttachDocModal()" style="font-size: 12px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i class="fas fa-folder-open"></i> Pick Material
+                                </button>
+                                <button type="button" id="t-delete-current-chat-btn" class="btn btn-danger btn-sm" onclick="tDeleteCurrentConversation()" style="font-size: 12px; padding: 6px 10px; display: none; align-items: center; gap: 5px;" title="Delete current conversation">
+                                    <i class="fas fa-trash-alt"></i> Delete Chat
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- MESSAGES -->
+                        <div id="t-chat-messages" style="flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+                            <div class="t-chat-empty" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-light); text-align: center; padding: 40px 20px;">
+                                <i class="fas fa-comments" style="font-size: 48px; margin-bottom: 14px; color: #334155;"></i>
+                                <h3 style="font-size: 18px; color: #cbd5e1; margin-bottom: 8px;">Start a Teaching Conversation</h3>
+                                <p style="font-size: 13px; max-width: 450px;">Ask about syllabus concepts, generate lesson outlines, draft exam questions, or attach lecture slides with 📎 to analyze them!</p>
+                            </div>
+                        </div>
+
+                        <!-- INPUT AREA -->
+                        <div style="padding: 16px; border-top: 1px solid var(--card-border); display: flex; flex-direction: column; gap: 8px; background: rgba(15, 23, 42, 0.2);">
+                            <!-- ATTACHMENT PREVIEW PILL -->
+                            <div id="t-chat-attachment-pill" style="display: none; padding: 6px 14px; background: rgba(13, 148, 136, 0.18); border: 1px solid rgba(13, 148, 136, 0.4); border-radius: 8px; font-size: 12px; color: #2dd4bf; align-items: center; justify-content: space-between;">
+                                <span style="display: flex; align-items: center; gap: 6px;">
+                                    <i class="fas fa-paperclip"></i>
+                                    <strong id="t-chat-attachment-name">material.pdf</strong>
+                                    <span style="font-size: 11px; opacity: 0.7;">(Attached to prompt)</span>
+                                </span>
+                                <button type="button" onclick="tRemoveChatAttachment()" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 2px 6px; font-size: 13px;" title="Remove Attachment">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+
+                            <div style="display: flex; gap: 10px; align-items: flex-end;">
+                                <button type="button" class="btn btn-secondary" onclick="document.getElementById('t-chat-file-input').click()" title="Attach PDF, DOCX, or TXT" style="width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 1px solid var(--card-border); color: #94a3b8; cursor: pointer;">
+                                    <i class="fas fa-paperclip"></i>
+                                </button>
+                                <input type="file" id="t-chat-file-input" accept=".pdf,.docx,.txt" style="display: none;" onchange="handleTeacherChatFileUpload(this.files[0])">
+                                <textarea id="t-chat-input" placeholder="Ask about curriculum, lesson plans, or attached materials... (Shift+Enter for newline)" rows="1" style="flex: 1; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--card-border); border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #e2e8f0; font-family: inherit; resize: none; min-height: 44px; max-height: 120px; outline: none;" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendTeacherMessage()}"></textarea>
+                                <button class="btn btn-primary" id="t-send-btn" onclick="sendTeacherMessage()" style="width: 44px; height: 44px; border-radius: 10px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 16px;">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TEACHING MATERIALS ===== -->
+            <div class="section" id="section-materials">
+                <div class="card">
+                    <div class="card-header"><h3>Upload Teaching Materials</h3></div>
+                    <div class="card-body">
+                        <div class="upload-zone" onclick="document.getElementById('t-file-input').click()">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p style="color: var(--text-light);"><strong>Click to upload</strong> or drag and drop</p>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">PDF, DOCX, TXT — Max 50MB</div>
+                        </div>
+                        <div style="margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <label style="font-size: 13px; color: var(--text-muted);"><i class="fas fa-folder"></i> Upload to Folder:</label>
+                            <select id="t-upload-folder" style="padding: 6px 12px; font-size: 13px;"></select>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="tPromptNewFolder()"><i class="fas fa-folder-plus"></i> + New Folder</button>
+                        </div>
+                        <input type="file" id="t-file-input" hidden accept=".pdf,.docx,.txt" onchange="tUploadFile(this.files[0])">
+                        <div id="t-upload-progress" style="display: none; margin-top: 12px;">
+                            <div class="loading"><div class="spinner"></div> Processing document and extracting embeddings...</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header" style="display: flex; flex-direction: column; align-items: stretch; gap: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <h3 style="margin: 0;">My Materials</h3>
+                                <span id="t-doc-count" style="font-size: 13px; color: var(--text-muted);">0 documents</span>
+                            </div>
+                            <button class="btn btn-secondary btn-sm" onclick="tPromptNewFolder()"><i class="fas fa-folder-plus"></i> + New Folder</button>
+                        </div>
+                        <div id="t-folder-bar" class="folder-bar"></div>
+                    </div>
+                    <div class="card-body">
+                        <div id="t-doc-list" class="doc-list">
+                            <div class="empty-state"><p>No materials uploaded yet.</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TEACHER SUMMARIES ===== -->
+            <div class="section" id="section-summaries">
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h3>📄 Generate Study Summary</h3>
+                            <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Create concise overviews, full section breakdowns, glossaries, or exam-ready revision sheets.</p>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" onclick="tOpenDocSelector('summary')">
+                            <i class="fas fa-file-alt"></i> Select Documents
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="t-selected-docs-summary" style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;"></div>
+                        <div class="type-selector" id="t-summary-types">
+                            <div class="type-btn active" data-type="concise" onclick="tSelectType(this, 't-summary-types')">Concise</div>
+                            <div class="type-btn" data-type="detailed" onclick="tSelectType(this, 't-summary-types')">Detailed</div>
+                            <div class="type-btn" data-type="key_concepts" onclick="tSelectType(this, 't-summary-types')">Key Concepts</div>
+                            <div class="type-btn" data-type="key_points" onclick="tSelectType(this, 't-summary-types')">Key Points</div>
+                            <div class="type-btn" data-type="exam_oriented" onclick="tSelectType(this, 't-summary-types')">Exam Prep</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="tGenerateSummary()"><i class="fas fa-magic"></i> Generate Summary</button>
+                    </div>
+                </div>
+                <div class="card" id="t-content-card" style="display: none;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <h3 id="t-content-title">Generated Summary</h3>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button class="btn btn-secondary btn-sm" onclick="tRegenerateContent()" id="t-btn-regenerate" title="Regenerate this summary">
+                                <i class="fas fa-arrows-rotate"></i> Regenerate
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="tCopyContent()">
+                                <i class="fas fa-copy"></i> Copy
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="summary-content" id="t-content"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TEACHER QUIZ ===== -->
+            <div class="section" id="section-quiz">
+                <div class="card">
+                    <div class="card-header"><h3>🎯 Generate Quiz</h3></div>
+                    <div class="card-body">
+                        <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;">
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">Documents</label>
+                                <button class="btn btn-secondary btn-sm" onclick="tOpenDocSelector('quiz')"><i class="fas fa-file-alt"></i> Select</button>
+                                <span id="t-selected-docs-quiz" style="font-size: 12px; color: var(--text-muted); margin-left: 8px;"></span>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">Questions</label>
+                                <select id="t-quiz-num"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option></select>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">Difficulty</label>
+                                <select id="t-quiz-diff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+                            </div>
+                            <button class="btn btn-primary" onclick="tGenerateQuiz()"><i class="fas fa-magic"></i> Generate Quiz</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="t-quiz-loading" style="display: none;"><div class="loading"><div class="spinner"></div> Generating quiz...</div></div>
+                <div id="t-quiz-area"></div>
+            </div>
+
+            <!-- ===== TEACHER FLASHCARDS ===== -->
+            <div class="section" id="section-flashcards">
+                <div class="card">
+                    <div class="card-header"><h3>🃏 Generate Flashcards</h3></div>
+                    <div class="card-body">
+                        <div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;">
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">Documents</label>
+                                <button class="btn btn-secondary btn-sm" onclick="tOpenDocSelector('flashcard')"><i class="fas fa-file-alt"></i> Select</button>
+                                <span id="t-selected-docs-flashcard" style="font-size: 12px; color: var(--text-muted); margin-left: 8px;"></span>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">Cards</label>
+                                <select id="t-fc-num"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option></select>
+                            </div>
+                            <button class="btn btn-primary" onclick="tGenerateFlashcards()"><i class="fas fa-magic"></i> Generate</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="t-fc-loading" style="display: none;"><div class="loading"><div class="spinner"></div> Generating flashcards...</div></div>
+                <div id="t-fc-result" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEACHER CHAT ATTACH MATERIAL MODAL -->
+    <div class="modal-overlay" id="t-attach-doc-modal">
+        <div class="modal" style="max-width: 480px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-paperclip" style="color: #2dd4bf;"></i> Attach Teaching Material</h3>
+                <button class="modal-close" onclick="tCloseAttachDocModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">Select an uploaded document to reference in this chat:</p>
+                <div id="t-attach-modal-doc-list" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+                    <p style="color: var(--text-light); font-size: 13px;">Loading documents...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="tCloseAttachDocModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DOC SELECTOR MODAL -->
+    <div class="modal-overlay" id="t-doc-selector-modal">
+        <div class="modal">
+            <div class="modal-header"><h3>Select Documents</h3><button class="modal-close" onclick="tCloseDocSelector()">&times;</button></div>
+            <div class="modal-body" id="t-doc-selector-list"><p style="color: var(--text-muted);">No documents uploaded.</p></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="tCloseDocSelector()">Cancel</button>
+                <button class="btn btn-primary" onclick="tConfirmDocSelection()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Teacher user ID = 1000 (uses a special teacher account)
+    const teacherId = 1000;
+    let tDocuments = [];
+    let tFolders = ['All', 'General'];
+    let tActiveFolder = 'All';
+    let tSelectedDocs = { summary: [], quiz: [], flashcard: [] };
+    let tDocSelectorTarget = '';
+    let tCurrentConvId = null;
+    let tActiveChatAttachment = null;
+
+    // Ensure teacher user exists if needed
+    fetch('/users/1000')
+        .then(r => {
+            if (!r.ok) {
+                fetch('/users/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: 'Teacher', role: 'teacher', password: 'teacher' })
+                }).catch(() => {});
+            }
+        })
+        .catch(() => {});
+
+    // ===== NAVIGATION =====
+    function showSection(section) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('section-' + section).classList.add('active');
+        
+        const titles = {
+            monitoring: '👨‍🏫 Live Classroom Monitoring',
+            assistant: '🤖 AI Teaching Assistant',
+            materials: '📁 Teaching Materials',
+            summaries: '📄 Smart Summaries',
+            quiz: '🎯 Quiz Generator',
+            flashcards: '🃏 Flashcard Generator'
+        };
+        document.getElementById('page-title').textContent = titles[section] || section;
+        
+        const navItems = document.querySelectorAll('.nav-item');
+        const navMap = { monitoring: 0, assistant: 1, materials: 2, summaries: 3, quiz: 4, flashcards: 5 };
+        if (navMap[section] !== undefined) navItems[navMap[section]].classList.add('active');
+
+        if (section === 'assistant') {
+            tLoadConversations();
+            tLoadDocuments();
+        }
+        if (['materials', 'summaries', 'quiz', 'flashcards'].includes(section)) tLoadDocuments();
+    }
+
+    function showToast(msg, type = 'info') {
+        const c = document.getElementById('toast-container');
+        const t = document.createElement('div');
+        t.className = 'toast ' + type;
+        t.textContent = msg;
+        c.appendChild(t);
+        setTimeout(() => t.remove(), 4000);
+    }
+
+    // ===== TEACHER AI ASSISTANT FUNCTIONS =====
+    function tUpdateDeleteBtn() {
+        const btn = document.getElementById('t-delete-current-chat-btn');
+        if (btn) btn.style.display = tCurrentConvId ? 'inline-flex' : 'none';
+    }
+
+    function tLoadConversations() {
+        fetch(`/api/ai/conversations/${teacherId}`)
+            .then(r => r.json())
+            .then(data => {
+                const list = document.getElementById('t-chat-list');
+                if (!list) return;
+                if (!data || !data.length) {
+                    list.innerHTML = '<div style="padding: 30px 10px; text-align: center; color: var(--text-light); font-size: 13px;">No conversations yet</div>';
+                    tUpdateDeleteBtn();
+                    return;
+                }
+                list.innerHTML = data.map(c => `
+                    <div class="t-chat-list-item ${c.id === tCurrentConvId ? 'active' : ''}" onclick="tLoadConversation(${c.id})">
+                        <div class="t-chat-list-info">
+                            <div class="title">${escapeHtml(c.title)}</div>
+                            <div class="meta">${c.message_count} messages</div>
+                        </div>
+                        <button type="button" class="t-chat-delete-btn" onclick="tDeleteConversation(${c.id}, event)" title="Delete Chat">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                `).join('');
+                tUpdateDeleteBtn();
+            })
+            .catch(() => {});
+    }
+
+    function tDeleteConversation(convId, event) {
+        if (event) event.stopPropagation();
+        fetch(`/api/ai/conversations/${convId}`, { method: 'DELETE' })
+            .then(r => { if (!r.ok) throw new Error('Delete failed'); return r.json(); })
+            .then(() => {
+                if (tCurrentConvId === convId) {
+                    tNewConversation();
+                }
+                showToast('Chat deleted', 'info');
+                tLoadConversations();
+            })
+            .catch(err => showToast('Could not delete chat: ' + err.message, 'error'));
+    }
+
+    function tDeleteCurrentConversation() {
+        if (!tCurrentConvId) return;
+        tDeleteConversation(tCurrentConvId);
+    }
+
+    function tNewConversation() {
+        tCurrentConvId = null;
+        const container = document.getElementById('t-chat-messages');
+        if (container) {
+            container.innerHTML = `
+                <div class="t-chat-empty" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-light); text-align: center; padding: 40px 20px;">
+                    <i class="fas fa-comments" style="font-size: 48px; margin-bottom: 14px; color: #334155;"></i>
+                    <h3 style="font-size: 18px; color: #cbd5e1; margin-bottom: 8px;">Start a Teaching Conversation</h3>
+                    <p style="font-size: 13px; max-width: 450px;">Ask about syllabus concepts, generate lesson outlines, draft exam questions, or attach lecture slides with 📎 to analyze them!</p>
+                </div>`;
+        }
+        document.querySelectorAll('.t-chat-list-item').forEach(i => i.classList.remove('active'));
+        tUpdateDeleteBtn();
+    }
+
+    function tLoadConversation(convId) {
+        tCurrentConvId = convId;
+        fetch(`/api/ai/conversations/${convId}/messages`)
+            .then(r => r.json())
+            .then(messages => {
+                const container = document.getElementById('t-chat-messages');
+                if (!container) return;
+                container.innerHTML = messages.map(m => `
+                    <div class="t-message ${m.role}">${formatMessage(m.content)}</div>
+                `).join('');
+                container.scrollTop = container.scrollHeight;
+                tLoadConversations();
+            })
+            .catch(() => {});
+    }
+
+    function handleTeacherChatFileUpload(file) {
+        if (!file) return;
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+        if (!['.pdf', '.docx', '.txt'].includes(ext)) {
+            showToast('Unsupported file type. Use PDF, DOCX, or TXT.', 'error');
+            return;
+        }
+
+        const pill = document.getElementById('t-chat-attachment-pill');
+        const nameEl = document.getElementById('t-chat-attachment-name');
+        if (pill && nameEl) {
+            pill.style.display = 'flex';
+            nameEl.textContent = `Uploading ${file.name}...`;
+        }
+
+        const formData = new FormData();
+        formData.append('user_id', teacherId);
+        formData.append('file', file);
+        formData.append('folder', 'Chat Attachments');
+
+        fetch('/api/ai/documents/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(r => { if (!r.ok) throw new Error('Upload failed'); return r.json(); })
+        .then(data => {
+            tActiveChatAttachment = { id: data.id, name: data.original_name };
+            if (nameEl) nameEl.textContent = data.original_name;
+            showToast(`Attached: ${data.original_name}`, 'success');
+            tLoadDocuments();
+        })
+        .catch(err => {
+            if (pill) pill.style.display = 'none';
+            tActiveChatAttachment = null;
+            showToast('Failed to upload attachment: ' + err.message, 'error');
+        });
+    }
+
+    function tRemoveChatAttachment() {
+        tActiveChatAttachment = null;
+        const pill = document.getElementById('t-chat-attachment-pill');
+        if (pill) pill.style.display = 'none';
+        const fileInput = document.getElementById('t-chat-file-input');
+        if (fileInput) fileInput.value = '';
+    }
+
+    function attachExistingTeacherDoc(docId, docName) {
+        tActiveChatAttachment = { id: docId, name: docName };
+        const pill = document.getElementById('t-chat-attachment-pill');
+        const nameEl = document.getElementById('t-chat-attachment-name');
+        if (pill && nameEl) {
+            pill.style.display = 'flex';
+            nameEl.textContent = docName;
+        }
+        tCloseAttachDocModal();
+        showToast(`Attached: ${docName}`, 'success');
+    }
+
+    function tOpenAttachDocModal() {
+        const modal = document.getElementById('t-attach-doc-modal');
+        const list = document.getElementById('t-attach-modal-doc-list');
+        if (!modal || !list) return;
+        if (!tDocuments || tDocuments.length === 0) {
+            list.innerHTML = '<p style="color: var(--text-light); font-size: 13px;">No documents uploaded yet. Use the 📎 paperclip button to upload a file.</p>';
+        } else {
+            list.innerHTML = tDocuments.map(d => `
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--card-border); border-radius: 8px;">
+                    <div style="display: flex; align-items: center; gap: 10px; overflow: hidden;">
+                        <i class="fas fa-file-pdf" style="color: #ef4444; font-size: 18px;"></i>
+                        <div style="overflow: hidden;">
+                            <div style="font-size: 13px; font-weight: 600; color: #fff; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${escapeHtml(d.original_name)}</div>
+                            <div style="font-size: 11px; color: var(--text-light);">${(d.file_size / 1024 / 1024).toFixed(1)} MB · ${d.chunk_count} chunks</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="attachExistingTeacherDoc(${d.id}, '${escapeHtml(d.original_name)}')">Select</button>
+                </div>
+            `).join('');
+        }
+        modal.classList.add('active');
+    }
+
+    function tCloseAttachDocModal() {
+        const modal = document.getElementById('t-attach-doc-modal');
+        if (modal) modal.classList.remove('active');
+    }
+
+    function sendTeacherMessage() {
+        const input = document.getElementById('t-chat-input');
+        const message = input.value.trim();
+        if (!message) return;
+
+        const container = document.getElementById('t-chat-messages');
+        const empty = container.querySelector('.t-chat-empty');
+        if (empty) empty.remove();
+
+        const attached = tActiveChatAttachment;
+        let attachmentBadge = '';
+        if (attached) {
+            attachmentBadge = `<div style="display:inline-flex;align-items:center;gap:6px;font-size:11px;background:rgba(255,255,255,0.2);padding:3px 10px;border-radius:6px;margin-bottom:6px;font-weight:600;"><i class="fas fa-paperclip"></i> ${escapeHtml(attached.name)}</div><br>`;
+        }
+
+        container.innerHTML += `<div class="t-message user">${attachmentBadge}${escapeHtml(message)}</div>`;
+        input.value = '';
+        container.scrollTop = container.scrollHeight;
+
+        tRemoveChatAttachment();
+
+        container.innerHTML += `<div class="t-message assistant" id="t-typing-indicator"><div class="spinner"></div> Assistant is thinking... <span id="t-chat-wait-sec" style="font-weight:600;color:var(--accent-light);">(0s)</span></div>`;
+        container.scrollTop = container.scrollHeight;
+        let tChatSec = 0;
+        const tChatWaitTimer = setInterval(() => {
+            tChatSec++;
+            const el = document.getElementById('t-chat-wait-sec');
+            if (el) el.textContent = `(${tChatSec}s)`;
+        }, 1000);
+
+        document.getElementById('t-send-btn').disabled = true;
+
+        fetch('/api/ai/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                user_id: teacherId,
+                message: message,
+                conversation_id: tCurrentConvId,
+                doc_ids: attached ? [attached.id] : null,
+                attachment_name: attached ? attached.name : null
+            })
+        })
+        .then(r => { if (!r.ok) throw new Error('AI service unavailable'); return r.json(); })
+        .then(data => {
+            const indicator = document.getElementById('t-typing-indicator');
+            if (indicator) indicator.remove();
+            container.innerHTML += `<div class="t-message assistant">${formatMessage(data.response)}</div>`;
+            container.scrollTop = container.scrollHeight;
+            tCurrentConvId = data.conversation_id;
+            tLoadConversations();
+        })
+        .catch(err => {
+            const indicator = document.getElementById('t-typing-indicator');
+            if (indicator) indicator.remove();
+            container.innerHTML += `<div class="t-message assistant" style="color: #ef4444;">Error: ${err.message}. Please check if the AI service is ready.</div>`;
+            container.scrollTop = container.scrollHeight;
+        })
+        .finally(() => {
+            clearInterval(tChatWaitTimer);
+            document.getElementById('t-send-btn').disabled = false;
+        });
+    }
+
+    function formatMessage(text) {
+        if (!text) return '';
+        let cleaned = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        
+        const displayMath = [];
+        cleaned = cleaned.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
+            const id = '%%DISPLAYMATH_' + displayMath.length + '%%';
+            displayMath.push(formula.trim());
+            return id;
+        });
+        
+        const inlineMath = [];
+        cleaned = cleaned.replace(/\$([^$\n]+?)\$/g, (match, formula) => {
+            const id = '%%INLINEMATH_' + inlineMath.length + '%%';
+            inlineMath.push(formula.trim());
+            return id;
+        });
+        
+        let parsedHtml = '';
+        if (typeof marked !== 'undefined' && marked.parse) {
+            marked.setOptions({ gfm: true, breaks: true });
+            parsedHtml = marked.parse(cleaned);
+        } else {
+            parsedHtml = fallbackMarkdown(cleaned);
+        }
+        
+        displayMath.forEach((formula, i) => {
+            const id = '%%DISPLAYMATH_' + i + '%%';
+            let rendered = '';
+            if (typeof katex !== 'undefined') {
+                try {
+                    rendered = katex.renderToString(formula, { displayMode: true, throwOnError: false });
+                } catch(e) {
+                    rendered = renderKaTeXFallback(formula, true);
+                }
+            } else {
+                rendered = renderKaTeXFallback(formula, true);
+            }
+            parsedHtml = parsedHtml.split(id).join(rendered);
+        });
+        
+        inlineMath.forEach((formula, i) => {
+            const id = '%%INLINEMATH_' + i + '%%';
+            let rendered = '';
+            if (typeof katex !== 'undefined') {
+                try {
+                    rendered = katex.renderToString(formula, { displayMode: false, throwOnError: false });
+                } catch(e) {
+                    rendered = renderKaTeXFallback(formula, false);
+                }
+            } else {
+                rendered = renderKaTeXFallback(formula, false);
+            }
+            parsedHtml = parsedHtml.split(id).join(rendered);
+        });
+        
+        return parsedHtml;
+    }
+
+    function renderKaTeXFallback(formula, isDisplay) {
+        let clean = formula
+            .replace(/\\text\{([^}]+)\}/g, '$1')
+            .replace(/\\sum_\{([^}]+)\}\^\{([^}]+)\}/g, 'Σ($1 to $2)')
+            .replace(/\\sum/g, 'Σ')
+            .replace(/\\times/g, ' × ')
+            .replace(/\\le/g, ' ≤ ')
+            .replace(/\\ge/g, ' ≥ ')
+            .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1 / $2)')
+            .replace(/_i/g, 'ᵢ')
+            .replace(/_j/g, 'ⱼ')
+            .replace(/\{/g, '')
+            .replace(/\}/g, '')
+            .replace(/\\/g, '');
+        if (isDisplay) {
+            return '<div style="margin:8px 0;text-align:center;"><span style="font-style:italic;color:#2dd4bf;font-weight:600;">' + escapeHtml(clean) + '</span></div>';
+        } else {
+            return '<span style="font-style:italic;color:#2dd4bf;font-weight:600;">' + escapeHtml(clean) + '</span>';
+        }
+    }
+
+    function fallbackMarkdown(text) {
+        let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        html = html.replace(/^(?:---|\*\*\*|___)\s*$/gm, '<hr>');
+        html = html.replace(/^&gt;\s*(.*?)$/gm, '<blockquote>$1</blockquote>');
+        html = html.replace(/^#### (.*?)$/gm, '<h4>$1</h4>');
+        html = html.replace(/^### (.*?)$/gm, '<h4>$1</h4>');
+        html = html.replace(/^## (.*?)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^# (.*?)$/gm, '<h2>$1</h2>');
+        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+        html = html.replace(/`([^`]+)`/g, '<code style="background:#0f172a;padding:2px 6px;border-radius:4px;color:#2dd4bf;">$1</code>');
+        html = html.replace(/^[\*\-] (.*?)$/gm, '<li style="margin-left:16px;">$1</li>');
+        html = html.replace(/\n\n+/g, '<br><br>');
+        html = html.replace(/\n/g, '<br>');
+        return html;
+    }
+
+    // ===== WEBSOCKET (monitoring + instant student/classroom notifications) =====
+    let ws = null;
+    const alertsFeed = document.getElementById("alerts-feed");
+    const wsDot = document.getElementById("ws-dot");
+    const wsLabel = document.getElementById("ws-label");
+
+    function connectTeacherWebSocket() {
+        const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(`${wsProto}//${window.location.host}/ws/teacher`);
+
+        ws.onopen = function() {
+            wsDot.classList.add("connected");
+            wsLabel.textContent = "Connected";
+            wsLabel.style.color = "#10b981";
+            addAlert("system", "Dashboard connected & listening for student cameras.");
+            fetchOverview();
+        };
+        ws.onclose = function() {
+            wsDot.classList.remove("connected");
+            wsLabel.textContent = "Reconnecting...";
+            wsLabel.style.color = "#ef4444";
+            setTimeout(connectTeacherWebSocket, 3000);
+        };
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            if (data.type === "STATS_UPDATE") {
+                updateDashboard(data.data);
+            } else if (data.type === "CRITICAL_ALERT") {
+                addAlert("warning", `<strong>${escapeHtml(data.student_name)}</strong>: ${escapeHtml(data.latest_warning)} (${data.warning_count} warnings)`);
+                showToast(`🚨 ${data.student_name}: ${data.latest_warning}`, "error");
+            } else if (data.type === "STUDENT_NOTIFICATION") {
+                const ev = data.event || "";
+                const icon = ev === "CAMERA_STARTED" || ev === "CLASSROOM_STARTED" ? "📹"
+                    : ev === "CALIBRATION_COMPLETE" ? "✅" : "ℹ️";
+                addAlert("notify", `${icon} <strong>${escapeHtml(data.student_name)}</strong> ${escapeHtml(data.message)}`);
+                if (ev === "CAMERA_STARTED" || ev === "CLASSROOM_STARTED") {
+                    showToast(`📹 ${data.student_name} ${data.message}`, "success");
+                } else if (ev === "CAMERA_STOPPED" || ev === "CLASSROOM_STOPPED") {
+                    showToast(`⏹️ ${data.student_name} ${data.message}`, "info");
+                }
+            }
+        };
+    }
+    connectTeacherWebSocket();
+
+    function updateDashboard(overview) {
+        if (!overview) return;
+        document.getElementById("total-users").textContent = overview.total_users || 0;
+        const hasData = Boolean(overview.has_data && overview.avg_focus_pct !== null && overview.avg_focus_pct !== undefined);
+        document.getElementById("avg-focus").textContent = hasData ? (overview.avg_focus_pct + "%") : "—";
+        document.getElementById("avg-fatigue").textContent = hasData ? (overview.avg_fatigue_pct + "%") : "—";
+        document.getElementById("avg-distraction").textContent = hasData ? (overview.avg_distraction_pct + "%") : "—";
+
+        const grid = document.getElementById("users-grid");
+        if (overview.users && overview.users.length > 0) {
+            grid.innerHTML = overview.users.map(u => {
+                const state = u.current_state || "UNKNOWN";
+                const src = u.source || "portal";
+                const srcLabel = src === "classroom" ? "Classroom Cam" : src === "cli" ? "Local Script" : "Student Portal";
+                const isCalib = Boolean(u.is_calibrating || u.focus_pct === null || u.focus_pct === undefined);
+                const focusPct = isCalib ? 0 : u.focus_pct;
+                const fatiguePct = isCalib ? 0 : u.fatigue_pct;
+                const distPct = isCalib ? 0 : u.distraction_pct;
+                const liveAttn = (u.live_attention_state || state).replace(/^STATE:\s*/i, "");
+                const elapsedSec = u.calibration_elapsed !== undefined ? u.calibration_elapsed : Math.max(0, 120 - (u.calibration_remaining || 0));
+                const blinksStr = u.current_blinks !== undefined ? u.current_blinks : 0;
+                const closedDur = Number(u.eye_closed_duration || 0);
+                const lastClosedDur = Number(u.last_eye_closed_duration || 0);
+                const maxClosedDur = Number(u.max_eye_closed_duration || 0);
+                const closedHtml = (u.eyes_closed && closedDur > 0)
+                    ? `<span style="color:${closedDur >= 10.0 ? '#f87171' : '#fbbf24'};font-weight:700;">Closed: <strong>${closedDur.toFixed(1)}s</strong></span>`
+                    : (lastClosedDur > 0 ? `<span>Last &gt;2s: <strong>${lastClosedDur.toFixed(1)}s</strong> (Max: ${maxClosedDur.toFixed(1)}s)</span>` : '');
+
+                return `<div class="user-card">
+                    <div class="state-indicator ${state}"></div>
+                    <div class="user-card-header">
+                        <div>
+                            <span class="user-name">${escapeHtml(u.user_name)}</span>
+                            <span class="source-badge ${src}">${srcLabel}</span>
+                        </div>
+                        <span class="state-badge ${state}">${escapeHtml(state)}</span>
+                    </div>
+                    ${isCalib ? `
+                        <div style="padding: 10px 12px; border-radius: 8px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); font-size: 12px; color: #fbbf24; margin-bottom: 10px;">
+                            ⏳ Calibrating baseline (0–120s): ${u.calibration_remaining || 0}s left...
+                        </div>
+                    ` : `
+                        <div class="stat-row"><div class="stat-label"><span>Focus</span><span class="pct" style="color:#34d399">${focusPct}%</span></div><div class="progress-bar"><div class="progress-fill focus" style="width:${focusPct}%"></div></div></div>
+                        <div class="stat-row"><div class="stat-label"><span>Fatigue</span><span class="pct" style="color:#f87171">${fatiguePct}%</span></div><div class="progress-bar"><div class="progress-fill fatigue" style="width:${fatiguePct}%"></div></div></div>
+                        <div class="stat-row"><div class="stat-label"><span>Distraction</span><span class="pct" style="color:#fbbf24">${distPct}%</span></div><div class="progress-bar"><div class="progress-fill distraction" style="width:${distPct}%"></div></div></div>
+                    `}
+                    <div class="user-biometrics">
+                        <span>State: <strong>${escapeHtml(liveAttn)}</strong></span>
+                        <span>Time: <strong>${elapsedSec}/120s</strong></span>
+                        <span>Blinks: <strong>${blinksStr}</strong></span>
+                        ${closedHtml}
+                        ${(!isCalib && u.baseline_blinks !== undefined) ? `<span>Baseline: <strong>${u.baseline_blinks}</strong></span>` : ''}
+                        ${u.ai_verified ? `<span style="color:#f87171;font-weight:700;">CNN Verified</span>` : ''}
+                    </div>
+                    ${u.total_warnings > 0 ? `<div class="warning-badge">⚠ ${u.total_warnings} warning(s)</div>` : ''}
+                </div>`;
+            }).join('');
+        } else {
+            grid.innerHTML = `<div class="no-data">Waiting for students or classroom camera to connect...</div>`;
+        }
+    }
+
+    function addAlert(type, msg) {
+        const el = document.createElement("div");
+        const now = new Date().toLocaleTimeString();
+        if (type === "system") {
+            el.style.cssText = "color: #10b981; font-size: 13px; padding: 8px 0;";
+            el.innerHTML = `🟢 ${msg}`;
+        } else if (type === "notify") {
+            el.className = "alert-item notify";
+            el.innerHTML = `${msg}<div class="time">${now}</div>`;
+        } else {
+            el.className = "alert-item";
+            el.innerHTML = `🚨 ${msg}<div class="time">${now}</div>`;
+        }
+        alertsFeed.insertBefore(el, alertsFeed.firstChild);
+        while (alertsFeed.children.length > 50) alertsFeed.removeChild(alertsFeed.lastChild);
+    }
+
+    function fetchOverview() {
+        fetch("/api/stats/overview").then(r => r.json()).then(data => updateDashboard(data)).catch(() => {});
+    }
+    setInterval(fetchOverview, 5000);
+
+    // ===== CLASSROOM MULTI-STUDENT CAMERA ENGINE (NO LOGIN NEEDED) =====
+    let tClassroomStream = null;
+    let tClassroomWs = null;
+    let tClassroomLoopTimer = null;
+    let tClassroomActive = false;
+    let tClassroomAwaitingAck = false;
+    let tClassroomLastSentAt = 0;
+
+    async function populateTeacherCameras() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const cams = devices.filter(d => d.kind === 'videoinput');
+            const sel = document.getElementById('t-cam-select');
+            if (!sel || cams.length === 0) return;
+            const current = sel.value;
+            sel.innerHTML = cams.map((c, i) =>
+                `<option value="${c.deviceId}">${escapeHtml(c.label || `Camera ${i + 1}`)}</option>`
+            ).join('');
+            if (current && cams.some(c => c.deviceId === current)) sel.value = current;
+        } catch (e) {}
+    }
+
+    function setClassroomUIState(active) {
+        const startBtn = document.getElementById('t-start-classroom-btn');
+        const stopBtn = document.getElementById('t-stop-classroom-btn');
+        const liveBody = document.getElementById('t-classroom-live-body');
+        const chip = document.getElementById('t-classroom-chip');
+        if (startBtn) startBtn.style.display = active ? 'none' : 'inline-flex';
+        if (stopBtn) stopBtn.style.display = active ? 'inline-flex' : 'none';
+        if (liveBody) liveBody.classList.toggle('active', active);
+        if (chip && !active) {
+            chip.textContent = 'Idle';
+            chip.style.color = 'var(--text-muted)';
+        }
+    }
+
+    function parseClassroomNames() {
+        const raw = document.getElementById('t-classroom-names')?.value || '';
+        return raw.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    function drawClassroomOverlay(data) {
+        const canvas = document.getElementById('t-classroom-overlay');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const students = (data && data.students) || [];
+        const cw = canvas.width, ch = canvas.height;
+
+        if ((data && data.faces_detected === 0)) {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+            ctx.font = 'bold 15px Inter, sans-serif';
+            ctx.fillText('NO FACES DETECTED IN CLASSROOM FRAME', Math.max(16, cw / 2 - 165), Math.max(28, ch / 2));
+        }
+
+        students.forEach(s => {
+            if (!s.bbox || s.current_state === 'NO_FACE') return;
+            const [x1n, y1n, x2n, y2n] = s.bbox;
+            const x1 = x1n * cw, y1 = y1n * ch, x2 = x2n * cw, y2 = y2n * ch;
+            const stateColor = s.current_state === 'FATIGUED' ? '#ef4444'
+                : s.current_state === 'DISTRACTED' ? '#f59e0b'
+                : (s.color || '#10b981');
+
+            ctx.strokeStyle = stateColor;
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+            const statusTxt = s.is_calibrating ? `CALIB (${s.calibration_remaining}s)` : s.current_state;
+            const liveTxt = (s.live_attention_state || 'STATE: FOCUSED').replace(/^STATE:\s*/i, '');
+            const tag = `${s.name} · ${statusTxt} · ${liveTxt}`;
+            ctx.font = '600 12px Inter, sans-serif';
+            const tw = ctx.measureText(tag).width + 14;
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+            ctx.fillRect(x1, Math.max(0, y1 - 24), tw, 22);
+            ctx.fillStyle = stateColor;
+            ctx.fillText(tag, x1 + 7, Math.max(15, y1 - 8));
+
+            if (s.alert_msg && (s.alert_msg.includes('HIGHLY FATIGUED') || s.alert_msg.includes('DISTRACTED') || s.alert_msg.includes('MICRO-SLEEP'))) {
+                ctx.font = 'bold 12px Inter, sans-serif';
+                ctx.fillStyle = s.alert_msg.includes('DISTRACTED') ? '#f59e0b' : '#ef4444';
+                ctx.fillText(s.alert_msg, x1 + 4, Math.min(ch - 8, (y1 + y2) / 2));
+            }
+
+            if (Array.isArray(s.iris_points)) {
+                s.iris_points.forEach(([ix, iy]) => {
+                    ctx.beginPath();
+                    ctx.arc(ix * cw, iy * ch, 3, 0, Math.PI * 2);
+                    ctx.fillStyle = s.distracted_now ? '#f59e0b' : stateColor;
+                    ctx.fill();
+                });
+            }
+        });
+
+        // Render mini face rows right next to classroom camera
+        const listEl = document.getElementById('t-classroom-face-list');
+        if (listEl) {
+            if (students.length === 0) {
+                listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 13px; padding: 16px; text-align: center;">
+                    Point camera at students — faces appear automatically as Student 1, Student 2, etc.
+                </div>`;
+            } else {
+                listEl.innerHTML = students.map(s => {
+                    const sc = s.current_state || 'CALIBRATING';
+                    const liveTxt = (s.live_attention_state || 'STATE: FOCUSED').replace(/^STATE:\s*/i, '');
+                    const pctTxt = s.is_calibrating
+                        ? `Calibrating (${s.calibration_remaining}s left)`
+                        : `Focus ${s.focus_pct}% · Dist ${s.distraction_pct}% · Fat ${s.fatigue_pct}%`;
+                    return `<div class="classroom-face-row" style="border-left: 3px solid ${s.color || '#14b8a6'};">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <strong style="font-size:13.5px; color:#f8fafc;">${escapeHtml(s.name)}</strong>
+                            <span class="state-badge ${sc}" style="padding:2px 8px; font-size:10px;">${escapeHtml(sc)}</span>
+                        </div>
+                        <div style="font-size:12px; color:#cbd5e1;">${pctTxt}</div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:4px; display:flex; gap:10px; flex-wrap:wrap;">
+                            <span>${escapeHtml(liveTxt)}</span>
+                            <span>Time: ${s.calibration_elapsed || 0}/120s</span>
+                            <span>Blinks: ${s.current_blinks || 0}</span>
+                            ${(s.eyes_closed && s.eye_closed_duration > 0) ? `<span style="color:#f87171;font-weight:700;">Closed: ${Number(s.eye_closed_duration).toFixed(1)}s</span>` : (s.last_eye_closed_duration > 0 ? `<span style="color:#fca5a5;">Last &gt;2s: ${Number(s.last_eye_closed_duration).toFixed(1)}s</span>` : '')}
+                            ${!s.is_calibrating ? `<span>Baseline: ${s.baseline_blinks}</span>` : ''}
+                            ${s.total_warnings > 0 ? `<span style="color:#f87171;">⚠ ${s.total_warnings}</span>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
+    }
+
+    async function startClassroomCamera() {
+        if (tClassroomActive) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('Webcam API not supported in this browser.', 'error');
+            return;
+        }
+
+        const chip = document.getElementById('t-classroom-chip');
+        if (chip) { chip.textContent = 'Requesting Camera...'; chip.style.color = '#fbbf24'; }
+
+        const deviceId = document.getElementById('t-cam-select')?.value;
+        const maxFaces = parseInt(document.getElementById('t-classroom-maxfaces')?.value || '5', 10);
+        const period = 120;
+        const customNames = parseClassroomNames();
+
+        try {
+            const videoConstraint = deviceId
+                ? { deviceId: { exact: deviceId }, width: { ideal: 960 }, height: { ideal: 540 } }
+                : { width: { ideal: 960 }, height: { ideal: 540 } };
+            tClassroomStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+        } catch (err) {
+            try {
+                tClassroomStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            } catch (err2) {
+                if (chip) { chip.textContent = 'Camera Permission Denied'; chip.style.color = '#ef4444'; }
+                showToast('Could not access classroom camera: ' + (err2.message || 'Permission denied'), 'error');
+                return;
+            }
+        }
+
+        await populateTeacherCameras();
+
+        const previewVideo = document.getElementById('t-classroom-video');
+        const captureVideo = document.getElementById('t-cam-capture-video');
+        previewVideo.srcObject = tClassroomStream;
+        captureVideo.srcObject = tClassroomStream;
+        await previewVideo.play().catch(() => {});
+        await captureVideo.play().catch(() => {});
+
+        tClassroomActive = true;
+        tClassroomAwaitingAck = false;
+        setClassroomUIState(true);
+        if (chip) { chip.textContent = 'Connecting AI Tracker...'; chip.style.color = '#fbbf24'; }
+
+        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        tClassroomWs = new WebSocket(`${wsProto}//${window.location.host}/ws/monitor/classroom?max_faces=${maxFaces}&period=${period}`);
+
+        tClassroomWs.onopen = () => {
+            if (customNames.length > 0) {
+                tClassroomWs.send(JSON.stringify({ type: 'config', max_faces: maxFaces, names: customNames, period_duration: period }));
+            }
+            if (chip) { chip.textContent = `Live (Up to ${maxFaces} students)`; chip.style.color = '#10b981'; }
+
+            tClassroomLoopTimer = setInterval(() => {
+                if (!tClassroomActive || !tClassroomWs || tClassroomWs.readyState !== WebSocket.OPEN) return;
+                if (tClassroomAwaitingAck && (Date.now() - tClassroomLastSentAt) < 300) return;
+                if (!captureVideo.videoWidth || !captureVideo.videoHeight) return;
+
+                const offCanvas = document.getElementById('t-cam-capture-canvas');
+                const targetW = 640;
+                const targetH = Math.round(targetW * (captureVideo.videoHeight / captureVideo.videoWidth));
+                offCanvas.width = targetW;
+                offCanvas.height = targetH;
+                const octx = offCanvas.getContext('2d');
+                octx.save();
+                octx.translate(targetW, 0);
+                octx.scale(-1, 1);
+                octx.drawImage(captureVideo, 0, 0, targetW, targetH);
+                octx.restore();
+
+                const dataUrl = offCanvas.toDataURL('image/jpeg', 0.68);
+                tClassroomAwaitingAck = true;
+                tClassroomLastSentAt = Date.now();
+                tClassroomWs.send(JSON.stringify({ type: 'frame', image: dataUrl }));
+            }, 60);
+        };
+
+        tClassroomWs.onmessage = (event) => {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'ENGINE_STATUS') {
+                const fpsEl = document.getElementById('t-classroom-fps');
+                if (fpsEl) fpsEl.textContent = msg.ready ? 'AI Multi-Face Active' : (msg.message || 'Loading AI...');
+            } else if (msg.type === 'CLASSROOM_FRAME_RESULT') {
+                tClassroomAwaitingAck = false;
+                const d = msg.data;
+                const fpsEl = document.getElementById('t-classroom-fps');
+                if (fpsEl) fpsEl.textContent = `${d.faces_detected} face(s) in view · ${d.tracked_count} tracked`;
+                drawClassroomOverlay(d);
+            } else if (msg.type === 'ERROR') {
+                tClassroomAwaitingAck = false;
+                showToast('Classroom monitor error: ' + msg.message, 'error');
+            }
+        };
+
+        tClassroomWs.onclose = () => {
+            if (tClassroomActive) stopClassroomCamera(true);
+        };
+    }
+
+    function stopClassroomCamera(fromSocketClose = false) {
+        tClassroomActive = false;
+        tClassroomAwaitingAck = false;
+        if (tClassroomLoopTimer) { clearInterval(tClassroomLoopTimer); tClassroomLoopTimer = null; }
+        if (tClassroomWs) {
+            try { if (!fromSocketClose) tClassroomWs.close(); } catch (e) {}
+            tClassroomWs = null;
+        }
+        if (tClassroomStream) {
+            tClassroomStream.getTracks().forEach(t => t.stop());
+            tClassroomStream = null;
+        }
+        const previewVideo = document.getElementById('t-classroom-video');
+        const captureVideo = document.getElementById('t-cam-capture-video');
+        if (previewVideo) previewVideo.srcObject = null;
+        if (captureVideo) captureVideo.srcObject = null;
+
+        const overlay = document.getElementById('t-classroom-overlay');
+        if (overlay) overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+        setClassroomUIState(false);
+        fetchOverview();
+    }
+
+    document.getElementById('t-classroom-maxfaces')?.addEventListener('change', () => {
+        if (tClassroomActive && tClassroomWs && tClassroomWs.readyState === WebSocket.OPEN) {
+            tClassroomWs.send(JSON.stringify({
+                type: 'config',
+                max_faces: parseInt(document.getElementById('t-classroom-maxfaces').value, 10),
+                period_duration: 120,
+            }));
+        }
+    });
+
+    document.getElementById('t-classroom-names')?.addEventListener('change', () => {
+        if (tClassroomActive && tClassroomWs && tClassroomWs.readyState === WebSocket.OPEN) {
+            const names = parseClassroomNames();
+            if (names.length > 0) tClassroomWs.send(JSON.stringify({ type: 'config', names }));
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        if (tClassroomActive) stopClassroomCamera();
+    });
+
+    populateTeacherCameras();
+
+    // ===== TEACHER DOCUMENT MANAGEMENT WITH FOLDERS =====
+    function tLoadDocuments() {
+        Promise.all([
+            fetch(`/api/ai/documents/${teacherId}`).then(r => r.json()),
+            fetch(`/api/ai/documents/${teacherId}/folders`).then(r => r.json()).catch(() => ['General'])
+        ])
+        .then(([docs, folders]) => { 
+            tDocuments = docs || [];
+            const setF = new Set(['All', 'General', ...(folders || [])]);
+            tDocuments.forEach(d => { if (d.folder) setF.add(d.folder); });
+            tFolders = Array.from(setF);
+            
+            tRenderFolderBar();
+            tUpdateUploadFolderSelect();
+            tRenderDocList();
+            
+            // If docs exist and none selected, auto-select first document
+            if (tDocuments.length > 0) {
+                ['summary', 'quiz', 'flashcard'].forEach(key => {
+                    if (!tSelectedDocs[key] || tSelectedDocs[key].length === 0) {
+                        tSelectedDocs[key] = [tDocuments[0].id];
+                    }
+                    tRenderSelectedDocs(key);
+                });
+            } else {
+                ['summary', 'quiz', 'flashcard'].forEach(key => tRenderSelectedDocs(key));
+            }
+        })
+        .catch(err => {
+            console.error('Error loading documents:', err);
+        });
+    }
+
+    function tRenderFolderBar() {
+        const bar = document.getElementById('t-folder-bar');
+        if (!bar) return;
+        
+        bar.innerHTML = tFolders.map(f => {
+            const count = f === 'All' 
+                ? tDocuments.length 
+                : tDocuments.filter(d => (d.folder || 'General') === f).length;
+            const isActive = tActiveFolder === f ? 'active' : '';
+            return `<div class="folder-pill ${isActive}" onclick="tSelectFolder('${f}')">
+                <i class="fas ${f === 'All' ? 'fa-layer-group' : 'fa-folder'}"></i>
+                <span>${f}</span>
+                <span style="opacity: 0.7; font-size: 11px;">(${count})</span>
+            </div>`;
+        }).join('');
+    }
+
+    function tSelectFolder(folderName) {
+        tActiveFolder = folderName;
+        tRenderFolderBar();
+        tRenderDocList();
+    }
+
+    function tUpdateUploadFolderSelect() {
+        const sel = document.getElementById('t-upload-folder');
+        if (!sel) return;
+        const uploadFolders = tFolders.filter(f => f !== 'All');
+        sel.innerHTML = uploadFolders.map(f => `<option value="${f}">${f}</option>`).join('');
+    }
+
+    function tPromptNewFolder() {
+        const name = prompt('Enter new folder name (e.g. Unit 1, Business Intelligence, Exam Prep):');
+        if (!name || !name.trim()) return;
+        const clean = name.trim();
+        if (!tFolders.includes(clean)) {
+            tFolders.push(clean);
+        }
+        tActiveFolder = clean;
+        tRenderFolderBar();
+        tUpdateUploadFolderSelect();
+        tRenderDocList();
+        showToast(`Folder "${clean}" ready. Documents can now be moved or uploaded into it.`, 'success');
+    }
+
+    function tMoveDocFolder(docId) {
+        const doc = tDocuments.find(d => d.id === docId);
+        const current = doc ? (doc.folder || 'General') : 'General';
+        const existing = tFolders.filter(f => f !== 'All').join(', ');
+        const newFolder = prompt(`Organize "${doc ? doc.original_name : 'Document'}":\nEnter folder name to move into:\n(Existing folders: ${existing})`, current);
+        if (!newFolder || !newFolder.trim() || newFolder.trim() === current) return;
+        
+        fetch(`/api/ai/documents/${docId}/folder`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ folder: newFolder.trim() })
+        })
+        .then(r => { if (!r.ok) throw new Error('Failed to update folder'); return r.json(); })
+        .then(() => {
+            showToast(`Document moved to "${newFolder.trim()}"`, 'success');
+            tLoadDocuments();
+        })
+        .catch(err => showToast(err.message, 'error'));
+    }
+
+    function tRenderDocList() {
+        const list = document.getElementById('t-doc-list');
+        const count = document.getElementById('t-doc-count');
+        
+        const filteredDocs = tActiveFolder === 'All' 
+            ? tDocuments 
+            : tDocuments.filter(d => (d.folder || 'General') === tActiveFolder);
+
+        if (count) {
+            count.textContent = `${filteredDocs.length} ${filteredDocs.length === 1 ? 'document' : 'documents'}` + 
+                (tActiveFolder !== 'All' ? ` in ${tActiveFolder}` : '');
+        }
+        
+        if (!filteredDocs.length) { 
+            list.innerHTML = `<div class="empty-state">
+                <i class="fas fa-folder-open" style="font-size: 28px; opacity: 0.3; margin-bottom: 8px;"></i>
+                <p>No materials in ${tActiveFolder === 'All' ? 'any folder' : 'folder "' + tActiveFolder + '"'}.</p>
+            </div>`; 
+            return; 
+        }
+
+        list.innerHTML = filteredDocs.map(d => {
+            const iconClass = d.file_type === 'pdf' ? 'pdf' : d.file_type === 'docx' ? 'docx' : 'txt';
+            const icon = d.file_type === 'pdf' ? 'fa-file-pdf' : d.file_type === 'docx' ? 'fa-file-word' : 'fa-file-alt';
+            const size = d.file_size > 1048576 ? (d.file_size/1048576).toFixed(1)+' MB' : (d.file_size/1024).toFixed(0)+' KB';
+            const folderName = d.folder || 'General';
+            return `<div class="doc-item">
+                <div class="doc-icon ${iconClass}"><i class="fas ${icon}"></i></div>
+                <div class="doc-info">
+                    <div class="name" style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <span>${d.original_name}</span>
+                        <span class="folder-badge"><i class="fas fa-folder"></i> ${folderName}</span>
+                    </div>
+                    <div class="meta">${size} · ${d.page_count} pages · ${d.chunk_count} chunks</div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items:center;">
+                    <a href="/api/ai/documents/${d.id}/download" class="btn btn-secondary btn-sm" title="Download Document" download style="text-decoration:none;"><i class="fas fa-download"></i></a>
+                    <button class="btn btn-secondary btn-sm" onclick="tMoveDocFolder(${d.id})" title="Move to Folder"><i class="fas fa-folder-open"></i></button>
+                    <button class="btn btn-danger btn-sm" onclick="tDeleteDoc(${d.id})" title="Delete Document"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function tUploadFile(file) {
+        if (!file) return;
+        document.getElementById('t-upload-progress').style.display = 'block';
+        const folderSel = document.getElementById('t-upload-folder');
+        const folder = folderSel ? folderSel.value : (tActiveFolder !== 'All' ? tActiveFolder : 'General');
+        
+        const formData = new FormData();
+        formData.append('user_id', teacherId);
+        formData.append('file', file);
+        formData.append('folder', folder);
+        
+        fetch('/api/ai/documents/upload', { method: 'POST', body: formData })
+            .then(r => { if (!r.ok) throw new Error('Upload failed'); return r.json(); })
+            .then(() => { showToast(`Material uploaded to "${folder}"!`, 'success'); tLoadDocuments(); })
+            .catch(err => showToast('Upload failed: ' + err.message, 'error'))
+            .finally(() => { 
+                document.getElementById('t-upload-progress').style.display = 'none'; 
+                document.getElementById('t-file-input').value = ''; 
+            });
+    }
+
+    function tDeleteDoc(id) {
+        if (!confirm('Delete this document?')) return;
+        fetch(`/api/ai/documents/${id}`, { method: 'DELETE' })
+            .then(() => { 
+                showToast('Document deleted', 'success'); 
+                // Also remove from any selections
+                ['summary', 'quiz', 'flashcard'].forEach(target => {
+                    if (tSelectedDocs[target]) {
+                        tSelectedDocs[target] = tSelectedDocs[target].filter(x => x !== id);
+                        tRenderSelectedDocs(target);
+                    }
+                });
+                tLoadDocuments(); 
+            });
+    }
+
+    // ===== SELECTED DOCUMENTS WITH CROSS MARK ✖ =====
+    function tRenderSelectedDocs(target) {
+        const disp = document.getElementById('t-selected-docs-' + target);
+        if (!disp) return;
+        const ids = tSelectedDocs[target] || [];
+        if (!ids.length) {
+            disp.innerHTML = '<span style="color:var(--text-muted); font-size:12px; font-style:italic;">None selected (click "Select Documents")</span>';
+            return;
+        }
+        const html = ids.map(id => {
+            const doc = tDocuments.find(d => d.id === id);
+            const name = doc ? doc.original_name : ('Document #' + id);
+            return `<span class="selected-doc-pill">
+                <i class="fas fa-file-pdf" style="font-size:11px; margin-right:5px; opacity:0.8;"></i>
+                <span style="max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${name}</span>
+                <button type="button" class="remove-doc-btn" onclick="tRemoveSelectedDoc('${target}', ${id})" title="Remove ${name}">
+                    <i class="fas fa-times"></i>
+                </button>
+            </span>`;
+        }).join('');
+        disp.innerHTML = `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:4px;">${html}</div>`;
+    }
+
+    function tRemoveSelectedDoc(target, docId) {
+        if (!tSelectedDocs[target]) return;
+        tSelectedDocs[target] = tSelectedDocs[target].filter(id => id !== docId);
+        tRenderSelectedDocs(target);
+        showToast('Document removed from selection', 'info');
+    }
+
+    // ===== DOC SELECTOR MODAL =====
+    function tOpenDocSelector(target) {
+        tDocSelectorTarget = target;
+        const list = document.getElementById('t-doc-selector-list');
+        if (!tDocuments.length) { 
+            list.innerHTML = '<p style="color: var(--text-muted);">No documents uploaded yet.</p>'; 
+        } else {
+            const sel = tSelectedDocs[target] || [];
+            list.innerHTML = tDocuments.map(d => `<div class="doc-checkbox-item">
+                <input type="checkbox" value="${d.id}" ${sel.includes(d.id)?'checked':''}>
+                <span style="font-size:13px; font-weight:500;">${d.original_name}</span>
+                <span class="folder-badge"><i class="fas fa-folder"></i> ${d.folder || 'General'}</span>
+            </div>`).join('');
+        }
+        document.getElementById('t-doc-selector-modal').classList.add('active');
+    }
+    
+    function tCloseDocSelector() { 
+        document.getElementById('t-doc-selector-modal').classList.remove('active'); 
+    }
+    
+    function tConfirmDocSelection() {
+        const cbs = document.querySelectorAll('#t-doc-selector-list input:checked');
+        tSelectedDocs[tDocSelectorTarget] = Array.from(cbs).map(c => parseInt(c.value));
+        tRenderSelectedDocs(tDocSelectorTarget);
+        tCloseDocSelector();
+    }
+
+    function tSelectType(el, cid) {
+        document.querySelectorAll('#'+cid+' .type-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+    }
+    function tGetType(cid) {
+        const a = document.querySelector('#'+cid+' .type-btn.active');
+        return a ? a.dataset.type : 'concise';
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function tFormatMarkdown(text) {
+        if (!text) return '';
+        let cleaned = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        
+        // 1. Extract & Protect Display Math: $$...$$
+        const displayMath = [];
+        cleaned = cleaned.replace(/\$\$([\s\S]*?)\$\$/g, (match, formula) => {
+            const id = '%%DISPLAYMATH_' + displayMath.length + '%%';
+            displayMath.push(formula.trim());
+            return id;
+        });
+        
+        // 2. Extract & Protect Inline Math: $...$
+        const inlineMath = [];
+        cleaned = cleaned.replace(/\$([^$\n]+?)\$/g, (match, formula) => {
+            const id = '%%INLINEMATH_' + inlineMath.length + '%%';
+            inlineMath.push(formula.trim());
+            return id;
+        });
+        
+        // 3. Parse Markdown safely
+        let html = '';
+        if (typeof marked !== 'undefined' && marked.parse) {
+            try {
+                html = marked.parse(cleaned);
+            } catch (e) {
+                html = tFallbackMarkdown(cleaned);
+            }
+        } else {
+            html = tFallbackMarkdown(cleaned);
+        }
+        
+        // 4. Re-inject and Render Display Math
+        displayMath.forEach((formula, idx) => {
+            const placeholder = '%%DISPLAYMATH_' + idx + '%%';
+            let rendered = '';
+            if (typeof katex !== 'undefined' && katex.renderToString) {
+                try {
+                    rendered = '<div class="math-display-container">' + katex.renderToString(formula, { displayMode: true, throwOnError: false }) + '</div>';
+                } catch(e) {
+                    rendered = tRenderFallbackMath(formula, true);
+                }
+            } else {
+                rendered = tRenderFallbackMath(formula, true);
+            }
+            html = html.replace(new RegExp('<p>\\s*' + placeholder + '\\s*<\\/p>', 'g'), rendered);
+            html = html.replace(new RegExp(placeholder, 'g'), rendered);
+        });
+        
+        // 5. Re-inject and Render Inline Math
+        inlineMath.forEach((formula, idx) => {
+            const placeholder = '%%INLINEMATH_' + idx + '%%';
+            let rendered = '';
+            if (typeof katex !== 'undefined' && katex.renderToString) {
+                try {
+                    rendered = katex.renderToString(formula, { displayMode: false, throwOnError: false });
+                } catch(e) {
+                    rendered = tRenderFallbackMath(formula, false);
+                }
+            } else {
+                rendered = tRenderFallbackMath(formula, false);
+            }
+            html = html.replace(new RegExp(placeholder, 'g'), rendered);
+        });
+        
+        return html;
+    }
+
+    function tRenderFallbackMath(formula, isDisplay) {
+        let clean = formula
+            .replace(/\\text\{([^}]+)\}/g, '$1')
+            .replace(/\\times/g, ' × ')
+            .replace(/\\sum_\{([^}]+)\}\^\{([^}]+)\}/g, '∑ (from $1 to $2)')
+            .replace(/\\sum_\{([^}]+)\}\^([a-zA-Z0-9])/g, '∑ (from $1 to $2)')
+            .replace(/\\sum/g, '∑')
+            .replace(/\\rightarrow/g, ' → ')
+            .replace(/\\longrightarrow/g, ' ⟶ ')
+            .replace(/\\quad/g, '   ')
+            .replace(/\\le/g, ' ≤ ')
+            .replace(/\\ge/g, ' ≥ ')
+            .replace(/\\neq/g, ' ≠ ')
+            .replace(/\\square/g, '□')
+            .replace(/\\bigcirc/g, '○')
+            .replace(/_\{([^}]+)\}/g, '₍$1₎')
+            .replace(/\^\{([^}]+)\}/g, '⁽$1⁾')
+            .replace(/_i/g, 'ᵢ')
+            .replace(/_j/g, 'ⱼ')
+            .replace(/_n/g, 'ₙ')
+            .replace(/_1/g, '₁')
+            .replace(/\^n/g, 'ⁿ')
+            .replace(/\{/g, '')
+            .replace(/\}/g, '')
+            .replace(/\\/g, '');
+            
+        if (isDisplay) {
+            return '<div class="math-display-container"><span class="math-fallback">' + escapeHtml(clean) + '</span></div>';
+        } else {
+            return '<span class="math-inline-fallback">' + escapeHtml(clean) + '</span>';
+        }
+    }
+
+    function tFallbackMarkdown(text) {
+        let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        html = html.replace(/^(?:---|\*\*\*|___)\s*$/gm, '<hr>');
+        html = html.replace(/^&gt;\s*(.*?)$/gm, '<blockquote>$1</blockquote>');
+        html = html.replace(/^#### (.*?)$/gm, '<h4>$1</h4>');
+        html = html.replace(/^### (.*?)$/gm, '<h4>$1</h4>');
+        html = html.replace(/^## (.*?)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^# (.*?)$/gm, '<h2>$1</h2>');
+        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+        html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+        html = html.replace(/^[\*\-] (.*?)$/gm, '<li>$1</li>');
+        html = html.replace(/^\d+\. (.*?)$/gm, '<li class="num">$1</li>');
+        html = html.replace(/\n\n+/g, '<br><br>');
+        html = html.replace(/\n/g, '<br>');
+        return html;
+    }
+
+    // Live progress timer helper
+    function tStartTimer(element, baseMsg) {
+        let sec = 0;
+        element.innerHTML = `<div class="loading"><div class="spinner"></div> <span>${baseMsg} — <strong style="color:var(--accent);" id="timer-sec">0s</strong> elapsed (Qwen3-4B on CPU)</span></div>`;
+        return setInterval(() => {
+            sec++;
+            const el = document.getElementById('timer-sec');
+            if (el) el.textContent = sec + 's';
+        }, 1000);
+    }
+
+    // ===== TEACHER SUMMARY =====
+    const T_SUMMARY_TYPE_LABELS = {
+        concise: 'Concise',
+        detailed: 'Detailed',
+        key_concepts: 'Key Concepts',
+        key_points: 'Key Points',
+        exam_oriented: 'Exam Prep'
+    };
+
+    function tGenerateSummary() {
+        const ids = tSelectedDocs.summary;
+        if (!ids.length) { showToast('Please select at least one document first', 'error'); return; }
+        const card = document.getElementById('t-content-card');
+        const content = document.getElementById('t-content');
+        card.style.display = 'block';
+        
+        const timer = tStartTimer(content, 'Generating AI Summary');
+        fetch('/api/ai/summarize', { 
+            method: 'POST', 
+            headers: {'Content-Type':'application/json'}, 
+            body: JSON.stringify({ user_id: teacherId, doc_ids: ids, summary_type: tGetType('t-summary-types') }) 
+        })
+        .then(async r => { 
+            clearInterval(timer);
+            if(!r.ok) {
+                const err = await r.json().catch(() => ({}));
+                throw new Error(err.detail || 'Generation failed');
+            } 
+            return r.json(); 
+        })
+        .then(data => { 
+            const label = T_SUMMARY_TYPE_LABELS[data.summary_type] || data.summary_type;
+            document.getElementById('t-content-title').textContent = 'Summary — ' + label; 
+            content.innerHTML = tFormatMarkdown(data.content); 
+        })
+        .catch(err => { 
+            clearInterval(timer);
+            content.innerHTML = `<p style="color:#ef4444;">Error: ${err.message}</p>`; 
+        });
+    }
+
+    function tCopyContent() {
+        navigator.clipboard.writeText(document.getElementById('t-content').innerText).then(() => showToast('Copied!','success'));
+    }
+
+    function tRegenerateContent() {
+        const btn = document.getElementById('t-btn-regenerate');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Regenerating...';
+        }
+        tGenerateSummary();
+        setTimeout(() => {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-arrows-rotate"></i> Regenerate';
+            }
+        }, 1200);
+    }
+
+    // ===== TEACHER INTERACTIVE QUIZ =====
+    let tCurrentQuiz = null;
+    let tQuizSubmitted = false;
+
+    function tGenerateQuiz() {
+        const ids = tSelectedDocs.quiz;
+        if (!ids.length) { showToast('Please select at least one document first', 'error'); return; }
+        const loadingDiv = document.getElementById('t-quiz-loading');
+        loadingDiv.style.display = 'block';
+        document.getElementById('t-quiz-area').innerHTML = '';
+        
+        const timer = tStartTimer(loadingDiv, 'Generating Quiz Questions');
+        fetch('/api/ai/quiz/generate', { 
+            method: 'POST', 
+            headers: {'Content-Type':'application/json'}, 
+            body: JSON.stringify({ 
+                user_id: teacherId, 
+                doc_ids: ids, 
+                num_questions: parseInt(document.getElementById('t-quiz-num').value), 
+                difficulty: document.getElementById('t-quiz-diff').value 
+            }) 
+        })
+        .then(async r => { 
+            clearInterval(timer);
+            if(!r.ok) {
+                const err = await r.json().catch(() => ({}));
+                throw new Error(err.detail || 'Quiz generation failed');
+            } 
+            return r.json(); 
+        })
+        .then(data => {
+            tCurrentQuiz = data;
+            tQuizSubmitted = false;
+            tRenderQuizQuestions(data);
+        })
+        .catch(err => { 
+            clearInterval(timer);
+            document.getElementById('t-quiz-area').innerHTML = `<div class="card"><div class="card-body"><p style="color:#ef4444;">Error: ${err.message}</p></div></div>`; 
+        })
+        .finally(() => { 
+            clearInterval(timer);
+            loadingDiv.style.display = 'none'; 
+        });
+    }
+
+    function tRenderQuizQuestions(quiz) {
+        if (!quiz || !quiz.questions || !quiz.questions.length) {
+            document.getElementById('t-quiz-area').innerHTML = `<div class="card"><div class="card-body"><p style="color:var(--text-muted);">No questions available in this quiz.</p></div></div>`;
+            return;
+        }
+        
+        let html = `
+        <div class="t-quiz-wrapper">
+            <div class="t-quiz-header">
+                <div>
+                    <div class="t-quiz-title">🎯 ${escapeHtml(quiz.title)}</div>
+                    <div class="t-quiz-meta">
+                        <span><strong>${quiz.question_count} Questions</strong></span> · 
+                        <span>Difficulty: <strong style="text-transform:capitalize; color:var(--accent-light);">${quiz.difficulty}</strong></span> · 
+                        <span>Sources: <em>${quiz.source_docs.join(', ')}</em></span>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn btn-secondary btn-sm" onclick="tResetQuiz()"><i class="fas fa-undo"></i> Reset</button>
+                    <button class="btn btn-secondary btn-sm" onclick="tGenerateQuiz()"><i class="fas fa-sync-alt"></i> New Quiz</button>
+                </div>
+            </div>
+            <div id="t-quiz-results-container"></div>
+        `;
+
+        quiz.questions.forEach((q, i) => {
+            const typeBadge = q.question_type === 'mcq' ? 'MCQ' : q.question_type === 'true_false' ? 'True / False' : 'Short Answer';
+            const typeClass = q.question_type;
+            
+            html += `
+            <div class="t-quiz-q-card" id="t-qq-${q.id}" data-qid="${q.id}">
+                <div class="t-quiz-q-top">
+                    <span class="t-quiz-q-num" id="t-q-status-${q.id}">Question ${i + 1} of ${quiz.questions.length}</span>
+                    <span class="t-quiz-q-badge ${typeClass}">${typeBadge}</span>
+                </div>
+                <div class="t-quiz-q-text">${escapeHtml(q.question)}</div>
+            `;
+
+            if (q.question_type === 'short_answer') {
+                html += `
+                <div style="margin-top:12px;">
+                    <input type="text" class="t-short-input" data-qid="${q.id}" placeholder="Type your answer here..." autocomplete="off">
+                    <div id="t-sa-feedback-${q.id}" style="margin-top:8px; font-size:13px;"></div>
+                </div>`;
+            } else if (q.options && q.options.length) {
+                html += `<div class="t-options-list">`;
+                q.options.forEach(opt => {
+                    html += `
+                    <div class="t-option-item" onclick="tSelectOption(this, ${q.id})" data-answer="${escapeHtml(opt)}">
+                        <div class="t-option-radio"></div>
+                        <span class="t-option-text">${escapeHtml(opt)}</span>
+                    </div>`;
+                });
+                html += `</div>`;
+            }
+
+            html += `<div id="t-expl-${q.id}"></div></div>`;
+        });
+
+        html += `
+            <div class="t-quiz-actions">
+                <button class="btn btn-primary" id="t-btn-submit-quiz" onclick="tSubmitQuiz(${quiz.id})">
+                    <i class="fas fa-check-circle"></i> Submit Quiz & Evaluate
+                </button>
+                <button class="btn btn-secondary" onclick="tResetQuiz()">
+                    <i class="fas fa-undo"></i> Clear Answers
+                </button>
+            </div>
+        </div>`;
+
+        document.getElementById('t-quiz-area').innerHTML = html;
+    }
+
+    function tSelectOption(el, qid) {
+        if (tQuizSubmitted) return;
+        const parent = document.getElementById('t-qq-' + qid);
+        if (!parent) return;
+        parent.querySelectorAll('.t-option-item').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+
+    function tSubmitQuiz(quizId) {
+        if (!tCurrentQuiz || !tCurrentQuiz.questions) return;
+        
+        const answers = {};
+        tCurrentQuiz.questions.forEach(q => {
+            if (q.question_type === 'short_answer') {
+                const input = document.querySelector(`.t-short-input[data-qid="${q.id}"]`);
+                answers[String(q.id)] = input ? input.value.trim() : '';
+            } else {
+                const selected = document.querySelector(`#t-qq-${q.id} .t-option-item.selected`);
+                answers[String(q.id)] = selected ? selected.dataset.answer : '';
+            }
+        });
+
+        const submitBtn = document.getElementById('t-btn-submit-quiz');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<div class="spinner" style="width:14px;height:14px;display:inline-block;margin-right:6px;"></div> Evaluating...';
+        }
+
+        fetch(`/api/ai/quiz/${quizId}/submit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: teacherId, answers: answers })
+        })
+        .then(async r => {
+            if (!r.ok) {
+                const err = await r.json().catch(() => ({}));
+                throw new Error(err.detail || 'Submission failed');
+            }
+            return r.json();
+        })
+        .then(data => {
+            tQuizSubmitted = true;
+            tRenderQuizResults(data);
+        })
+        .catch(err => {
+            showToast('Evaluation failed: ' + err.message, 'error');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Submit Quiz & Evaluate';
+            }
+        });
+    }
+
+    function tRenderQuizResults(result) {
+        const container = document.getElementById('t-quiz-results-container');
+        const pct = Math.round(result.percentage || 0);
+        let badgeMsg = pct >= 80 ? '🌟 Outstanding Mastery!' : pct >= 50 ? '👍 Good Analytical Understanding!' : '📚 Recommended Revision of Materials';
+        
+        container.innerHTML = `
+        <div class="t-quiz-results-banner">
+            <div class="t-quiz-score-val">${result.score} / ${result.total}</div>
+            <div class="t-quiz-score-label">${pct}% Score · ${badgeMsg}</div>
+            <div style="display:flex; justify-content:center; gap:12px;">
+                <button class="btn btn-secondary btn-sm" onclick="tRetakeQuiz()"><i class="fas fa-redo"></i> Retake This Quiz</button>
+                <button class="btn btn-primary btn-sm" onclick="tGenerateQuiz()"><i class="fas fa-plus-circle"></i> Generate New Quiz</button>
+            </div>
+        </div>`;
+
+        result.results.forEach((r, idx) => {
+            const card = document.getElementById('t-qq-' + r.question_id);
+            if (!card) return;
+
+            card.classList.remove('eval-correct', 'eval-incorrect');
+            card.classList.add(r.is_correct ? 'eval-correct' : 'eval-incorrect');
+
+            const statusEl = document.getElementById('t-q-status-' + r.question_id);
+            if (statusEl) {
+                statusEl.innerHTML = `Question ${idx + 1} of ${result.total} · ${r.is_correct ? '<span style="color:#10b981;">✅ Correct (+1)</span>' : '<span style="color:#ef4444;">❌ Incorrect (0)</span>'}`;
+            }
+
+            card.querySelectorAll('.t-option-item').forEach(optEl => {
+                const ans = optEl.dataset.answer;
+                if (ans === r.correct_answer) {
+                    optEl.classList.add('correct');
+                } else if (ans === r.user_answer && !r.is_correct) {
+                    optEl.classList.add('incorrect');
+                }
+            });
+
+            const saFeedback = document.getElementById('t-sa-feedback-' + r.question_id);
+            if (saFeedback) {
+                if (r.is_correct) {
+                    saFeedback.innerHTML = `<span style="color:#10b981; font-weight:600;"><i class="fas fa-check"></i> Accepted Answer</span>`;
+                } else {
+                    saFeedback.innerHTML = `
+                    <div style="color:#ef4444; margin-bottom:4px;"><i class="fas fa-times"></i> Your answer: "${escapeHtml(r.user_answer || '(None)')}"</div>
+                    <div style="color:#10b981; font-weight:600;"><i class="fas fa-check-circle"></i> Correct model answer: "${escapeHtml(r.correct_answer)}"</div>`;
+                }
+            }
+
+            const explEl = document.getElementById('t-expl-' + r.question_id);
+            if (explEl && r.explanation) {
+                explEl.innerHTML = `
+                <div class="t-explanation-box">
+                    <strong style="color:var(--accent-light);"><i class="fas fa-lightbulb"></i> Explanation:</strong>
+                    <span>${escapeHtml(r.explanation)}</span>
+                </div>`;
+            }
+        });
+
+        const submitBtn = document.getElementById('t-btn-submit-quiz');
+        if (submitBtn) {
+            submitBtn.style.display = 'none';
+        }
+
+        container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast(`Quiz completed: ${result.score}/${result.total} (${pct}%)`, pct >= 70 ? 'success' : 'info');
+    }
+
+    function tResetQuiz() {
+        if (!tCurrentQuiz) return;
+        tQuizSubmitted = false;
+        tRenderQuizQuestions(tCurrentQuiz);
+    }
+
+    function tRetakeQuiz() {
+        tResetQuiz();
+    }
+
+    // ===== TEACHER INTERACTIVE FLASHCARDS =====
+    let tCurrentDeck = null;
+    let tCurrentDeckCards = [];
+    let tCurrentCardIndex = 0;
+    let tFcViewMode = 'deck'; // 'deck' or 'grid'
+
+    function tGenerateFlashcards() {
+        const ids = tSelectedDocs.flashcard;
+        if (!ids.length) { showToast('Please select at least one document first', 'error'); return; }
+        const loadingDiv = document.getElementById('t-fc-loading');
+        loadingDiv.style.display = 'block';
+        document.getElementById('t-fc-result').innerHTML = '';
+        
+        const timer = tStartTimer(loadingDiv, 'Generating Flashcard Deck');
+        fetch('/api/ai/flashcards/generate', { 
+            method: 'POST', 
+            headers: {'Content-Type':'application/json'}, 
+            body: JSON.stringify({ user_id: teacherId, doc_ids: ids, num_cards: parseInt(document.getElementById('t-fc-num').value) }) 
+        })
+        .then(async r => { 
+            clearInterval(timer);
+            if(!r.ok) {
+                const err = await r.json().catch(() => ({}));
+                throw new Error(err.detail || 'Flashcard generation failed');
+            } 
+            return r.json(); 
+        })
+        .then(data => {
+            tCurrentDeck = data;
+            tCurrentDeckCards = data.cards || [];
+            tCurrentCardIndex = 0;
+            tFcViewMode = 'deck';
+            showToast(`Created deck: ${data.title} (${tCurrentDeckCards.length} cards)`, 'success');
+            tRenderFlashcardDeck();
+        })
+        .catch(err => { 
+            clearInterval(timer);
+            document.getElementById('t-fc-result').innerHTML = `<p style="color:#ef4444;">Error: ${err.message}</p>`; 
+        })
+        .finally(() => { 
+            clearInterval(timer);
+            loadingDiv.style.display = 'none'; 
+        });
+    }
+
+    function tRenderFlashcardDeck() {
+        if (!tCurrentDeckCards.length) {
+            document.getElementById('t-fc-result').innerHTML = '<div class="empty-state"><p>No flashcards in this deck.</p></div>';
+            return;
+        }
+
+        const container = document.getElementById('t-fc-result');
+        container.innerHTML = `
+        <div class="card">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                    <h3 style="margin:0;">🃏 ${escapeHtml(tCurrentDeck.title)}</h3>
+                    <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                        ${tCurrentDeckCards.length} Cards · Sources: <em>${tCurrentDeck.source_docs.join(', ')}</em>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <div class="t-fc-view-toggle">
+                        <button class="t-fc-view-btn ${tFcViewMode === 'deck' ? 'active' : ''}" onclick="tSetFcView('deck')">
+                            <i class="fas fa-layer-group"></i> 3D Flip Deck
+                        </button>
+                        <button class="t-fc-view-btn ${tFcViewMode === 'grid' ? 'active' : ''}" onclick="tSetFcView('grid')">
+                            <i class="fas fa-th"></i> All Cards Grid
+                        </button>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="tGenerateFlashcards()" title="Regenerate Deck">
+                        <i class="fas fa-sync-alt"></i> Regenerate
+                    </button>
+                </div>
+            </div>
+            <div class="card-body" id="t-fc-deck-body"></div>
+        </div>`;
+
+        if (tFcViewMode === 'deck') {
+            tRenderCurrentCard();
+        } else {
+            tRenderGridCards();
+        }
+    }
+
+    function tSetFcView(mode) {
+        tFcViewMode = mode;
+        tRenderFlashcardDeck();
+    }
+
+    function tRenderCurrentCard() {
+        const body = document.getElementById('t-fc-deck-body');
+        if (!body || !tCurrentDeckCards.length) return;
+        
+        const card = tCurrentDeckCards[tCurrentCardIndex];
+        const topic = card.topic || 'Core Curriculum';
+        const total = tCurrentDeckCards.length;
+
+        body.innerHTML = `
+        <div class="t-fc-container">
+            <div class="t-flashcard-wrapper">
+                <button class="t-fc-card-arrow t-fc-card-arrow-left" onclick="event.stopPropagation(); tPrevCard()" ${tCurrentCardIndex === 0 ? 'disabled' : ''} title="Previous Card (←)">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+
+                <div class="t-flashcard" id="t-flashcard" onclick="this.classList.toggle('flipped')">
+                    <div class="t-flashcard-inner">
+                        <div class="t-fc-front">
+                            <div class="t-fc-badge">
+                                <span><i class="fas fa-tag"></i> ${escapeHtml(topic)}</span>
+                                <span>CARD ${tCurrentCardIndex + 1} / ${total}</span>
+                            </div>
+                            <div class="t-fc-body">
+                                <div class="t-fc-text">${escapeHtml(card.front)}</div>
+                            </div>
+                            <div class="t-fc-hint">
+                                <i class="fas fa-sync-alt"></i> Click card to reveal answer
+                            </div>
+                        </div>
+                        <div class="t-fc-back">
+                            <div class="t-fc-badge">
+                                <span><i class="fas fa-check-circle"></i> ANSWER · ${escapeHtml(topic)}</span>
+                                <span>CARD ${tCurrentCardIndex + 1} / ${total}</span>
+                            </div>
+                            <div class="t-fc-body">
+                                <div class="t-fc-text">${escapeHtml(card.back)}</div>
+                            </div>
+                            <div class="t-fc-hint">
+                                <i class="fas fa-undo"></i> Click to flip back
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="t-fc-card-arrow t-fc-card-arrow-right" onclick="event.stopPropagation(); tNextCard()" ${tCurrentCardIndex === total - 1 ? 'disabled' : ''} title="Next Card (→)">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <div class="t-fc-counter" style="margin-bottom: 14px; text-align: center; font-size: 14px; font-weight: 600; color: var(--text-light);">${tCurrentCardIndex + 1} / ${total}</div>
+
+            <div class="t-fc-actions">
+                <button class="t-fc-btn-know" onclick="tMarkCard(${card.id}, 'know')">
+                    <i class="fas fa-check-circle"></i> Mastered / Know
+                </button>
+                <button class="t-fc-btn-review" onclick="tMarkCard(${card.id}, 'need_revision')">
+                    <i class="fas fa-bookmark"></i> Review Later
+                </button>
+                <button class="t-fc-btn-regen" onclick="tShuffleCards()">
+                    <i class="fas fa-random"></i> Shuffle
+                </button>
+            </div>
+        </div>`;
+    }
+
+    // Keyboard navigation for flashcards
+    document.addEventListener('keydown', (e) => {
+        const fcSection = document.getElementById('section-flashcards');
+        if (fcSection && fcSection.classList.contains('active') && tCurrentDeckCards && tCurrentDeckCards.length && tFcViewMode === 'deck') {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (e.key === 'ArrowLeft') {
+                tPrevCard();
+            } else if (e.key === 'ArrowRight') {
+                tNextCard();
+            } else if (e.key === ' ' || e.key === 'Enter') {
+                const fc = document.getElementById('t-flashcard');
+                if (fc) fc.classList.toggle('flipped');
+                e.preventDefault();
+            }
+        }
+    });
+
+    function tRenderGridCards() {
+        const body = document.getElementById('t-fc-deck-body');
+        if (!body) return;
+
+        let html = '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px; margin-top:8px;">';
+        tCurrentDeckCards.forEach((c, idx) => {
+            html += `
+            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--card-border); border-radius:10px; padding:18px; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                    <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--accent-light); font-weight:700; margin-bottom:8px;">
+                        Card ${idx + 1} · ${escapeHtml(c.topic || 'Concept')}
+                    </div>
+                    <div style="font-size:15px; font-weight:600; color:#f8fafc; margin-bottom:10px;">
+                        Q: ${escapeHtml(c.front)}
+                    </div>
+                    <div style="font-size:13.5px; color:#cbd5e1; line-height:1.5;">
+                        A: ${escapeHtml(c.back)}
+                    </div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        body.innerHTML = html;
+    }
+
+    function tPrevCard() {
+        if (tCurrentCardIndex > 0) {
+            tCurrentCardIndex--;
+            tRenderCurrentCard();
+        }
+    }
+
+    function tNextCard() {
+        if (tCurrentCardIndex < tCurrentDeckCards.length - 1) {
+            tCurrentCardIndex++;
+            tRenderCurrentCard();
+        }
+    }
+
+    function tShuffleCards() {
+        for (let i = tCurrentDeckCards.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [tCurrentDeckCards[i], tCurrentDeckCards[j]] = [tCurrentDeckCards[j], tCurrentDeckCards[i]];
+        }
+        tCurrentCardIndex = 0;
+        tRenderCurrentCard();
+        showToast('Deck shuffled! 🔀', 'info');
+    }
+
+    function tMarkCard(cardId, status) {
+        fetch(`/api/ai/flashcards/${cardId}/progress`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: teacherId, status: status })
+        })
+        .then(() => {
+            showToast(status === 'know' ? 'Card marked as mastered! ✅' : 'Card flagged for review 📝', 'success');
+            if (tCurrentCardIndex < tCurrentDeckCards.length - 1) {
+                tNextCard();
+            }
+        })
+        .catch(() => {
+            if (tCurrentCardIndex < tCurrentDeckCards.length - 1) {
+                tNextCard();
+            }
+        });
+    }
+
+    // Auto-load conversations, documents, and teacher profile on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        try {
+            const saved = localStorage.getItem('focusai_user');
+            if (saved) {
+                const u = JSON.parse(saved);
+                if (u && u.name) {
+                    const nameEl = document.getElementById('t-user-name');
+                    const avEl = document.getElementById('t-user-avatar');
+                    const emEl = document.getElementById('t-user-email');
+                    if (nameEl) nameEl.textContent = u.name;
+                    if (avEl) avEl.textContent = u.name[0].toUpperCase();
+                    if (emEl && u.email) emEl.textContent = u.email;
+                }
+            }
+        } catch(e) {}
+        tLoadConversations();
+        tLoadDocuments();
+    });
+    // Fallback immediate call
+    tLoadConversations();
+    tLoadDocuments();
+    </script>
+</body>
+</html>
+

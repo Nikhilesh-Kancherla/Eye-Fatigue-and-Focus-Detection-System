@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: #f8f9fa; 
+            color: #333; 
+            padding: 40px;
+        }
+        .card { 
+            background: #fff; 
+            border-radius: 16px; 
+            padding: 36px; 
+            max-width: 750px; 
+            margin: 0 auto; 
+            box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+            text-align: center;
+        }
+        h1 { color: #1a1a2e; margin-bottom: 6px; font-size: 26px; }
+        .subtitle { color: #888; margin-bottom: 24px; font-size: 14px; }
+
+        /* Personal Stats */
+        .stats-grid { 
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; 
+            margin: 24px 0;
+        }
+        .stat-card { 
+            background: #f4f6f8; border-radius: 12px; padding: 20px;
+            text-align: center;
+        }
+        .stat-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 6px; }
+        .stat-card .value { font-size: 28px; font-weight: 800; }
+        .stat-card .value.focus { color: #00c853; }
+        .stat-card .value.fatigue { color: #ff1744; }
+        .stat-card .value.distraction { color: #ff6d00; }
+
+        .state-display { 
+            display: inline-block; padding: 8px 20px; border-radius: 20px; 
+            font-weight: 700; font-size: 14px; margin: 12px 0;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .state-display.FOCUSED { background: rgba(0,200,83,0.12); color: #00c853; }
+        .state-display.FATIGUED { background: rgba(255,23,68,0.12); color: #ff1744; }
+        .state-display.DISTRACTED { background: rgba(255,109,0,0.12); color: #ff6d00; }
+        .state-display.UNKNOWN { background: rgba(150,150,150,0.12); color: #999; }
+
+        .webcam-mockup { 
+            width: 100%; height: 320px; background: #111; 
+            border-radius: 12px; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; color: #fff; 
+            margin-top: 24px;
+        }
+        .webcam-status { color: #0fb9b1; font-weight: 600; font-size: 18px; }
+        .tools { margin-top: 24px; padding-top: 20px; border-top: 1px solid #eee; }
+        button { 
+            padding: 12px 28px; font-size: 15px; font-weight: 600;
+            background: #ff3f34; color: #fff; border: none; border-radius: 10px; 
+            cursor: pointer; transition: all 0.2s;
+        }
+        button:hover { background: #ff5e57; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,63,52,0.3); }
+        #log-status { margin-top: 14px; font-size: 13px; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🎓 Virtual Classroom</h1>
+        <p class="subtitle">Welcome, <strong style="color: #0fb9b1;">{{ user.name }}</strong> (ID: {{ user.id }})</p>
+        
+        <!-- Personal Stats -->
+        <div id="personal-stats">
+            <div class="state-display UNKNOWN" id="current-state">Loading...</div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="label">Focus Rate</div>
+                    <div class="value focus" id="focus-pct">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Fatigue Rate</div>
+                    <div class="value fatigue" id="fatigue-pct">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Distraction Rate</div>
+                    <div class="value distraction" id="distraction-pct">—</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="webcam-mockup">
+            <span class="webcam-status">🟢 MediaPipe FaceMesh Active (Local Edge Tracking)</span>
+            <p style="font-size: 12px; color: #888; max-width: 80%; margin-top: 10px;">
+                Detection is running via the Python detect_fatigue.py script. Your stats update in real-time above.
+            </p>
+        </div>
+
+        <div class="tools">
+            <p style="color: #555; margin-bottom: 15px; font-size: 14px;">For testing: Manually trigger a Fatigue Log</p>
+            <button onclick="sendFatigueLog()">Force "MICRO-SLEEP" Log</button>
+            <p id="log-status"></p>
+        </div>
+    </div>
+
+    <script>
+        const userId = {{ user.id }};
+        let logCounter = 0;
+        
+        // Fetch personal stats
+        function fetchMyStats() {
+            fetch(`/api/stats/user/${userId}`)
+                .then(r => { if (r.ok) return r.json(); throw new Error("not found"); })
+                .then(data => {
+                    document.getElementById("focus-pct").textContent = data.focus_pct + "%";
+                    document.getElementById("fatigue-pct").textContent = data.fatigue_pct + "%";
+                    document.getElementById("distraction-pct").textContent = data.distraction_pct + "%";
+                    
+                    const stateEl = document.getElementById("current-state");
+                    stateEl.textContent = data.current_state;
+                    stateEl.className = "state-display " + data.current_state;
+                })
+                .catch(() => {});
+        }
+        
+        fetchMyStats();
+        setInterval(fetchMyStats, 3000);
+        
+        async function sendFatigueLog() {
+            try {
+                // Find the session for this user
+                const response = await fetch("http://localhost:8000/logs/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: 1,
+                        warning_type: "MICRO-SLEEP"
+                    })
+                });
+                
+                const statusText = document.getElementById("log-status");
+                if(response.ok) {
+                    logCounter++;
+                    statusText.style.color = "#0fb9b1";
+                    statusText.innerText = `✅ Sent Log #${logCounter} securely to the FastAPI server!`;
+                } else {
+                    statusText.style.color = "red";
+                    statusText.innerText = "❌ Error connecting to backend API.";
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>

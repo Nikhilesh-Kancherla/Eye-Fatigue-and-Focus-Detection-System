@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teacher Dashboard — Live Classroom Monitoring</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: #0f0f1a; 
+            color: #e0e0e0; 
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header { 
+            background: linear-gradient(135deg, #1a1a2e, #16213e); 
+            padding: 24px 40px; 
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+        }
+        .header h1 { 
+            font-size: 22px; 
+            font-weight: 700; 
+            color: #fff; 
+        }
+        .header h1 span { color: #00d2ff; }
+        .header-actions { display: flex; gap: 12px; align-items: center; }
+        .ws-status { 
+            display: flex; align-items: center; gap: 6px; 
+            font-size: 12px; color: #888; 
+        }
+        .ws-dot { 
+            width: 8px; height: 8px; border-radius: 50%; 
+            background: #444; 
+            transition: background 0.3s;
+        }
+        .ws-dot.connected { background: #00e676; box-shadow: 0 0 8px #00e676; }
+        .btn-reset { 
+            padding: 8px 18px; 
+            background: rgba(255,60,60,0.15); 
+            color: #ff6b6b; 
+            border: 1px solid rgba(255,60,60,0.3);
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 13px; 
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-reset:hover { background: rgba(255,60,60,0.3); }
+
+        /* Class Overview Banner */
+        .overview-banner { 
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 16px; 
+            padding: 24px 40px;
+            background: rgba(255,255,255,0.02);
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .overview-card { 
+            background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 14px; 
+            padding: 20px 24px; 
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .overview-card:hover { transform: translateY(-2px); }
+        .overview-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #666; margin-bottom: 8px; }
+        .overview-card .value { font-size: 32px; font-weight: 800; }
+        .overview-card .value.focus { color: #00e676; }
+        .overview-card .value.fatigue { color: #ff5252; }
+        .overview-card .value.distraction { color: #ff9800; }
+        .overview-card .value.users { color: #00d2ff; }
+
+        /* Main Content */
+        .main-content { 
+            display: grid; 
+            grid-template-columns: 1fr 380px; 
+            gap: 24px; 
+            padding: 24px 40px; 
+            min-height: calc(100vh - 220px);
+        }
+
+        /* User Cards Grid */
+        .users-section h2 { 
+            font-size: 16px; font-weight: 600; color: #888; 
+            margin-bottom: 16px; text-transform: uppercase; letter-spacing: 1px; 
+        }
+        .users-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+            gap: 16px; 
+        }
+        .user-card { 
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px; 
+            padding: 24px; 
+            transition: all 0.3s; 
+            position: relative;
+            overflow: hidden;
+        }
+        .user-card:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4); 
+        }
+        .user-card .state-indicator {
+            position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            transition: background 0.3s;
+        }
+        .user-card .state-indicator.FOCUSED { background: linear-gradient(90deg, #00e676, #69f0ae); }
+        .user-card .state-indicator.FATIGUED { background: linear-gradient(90deg, #ff5252, #ff867c); }
+        .user-card .state-indicator.DISTRACTED { background: linear-gradient(90deg, #ff9800, #ffb74d); }
+        .user-card .state-indicator.CALIBRATING { background: linear-gradient(90deg, #666, #999); }
+        .user-card .state-indicator.UNKNOWN { background: linear-gradient(90deg, #444, #666); }
+
+        .user-card-header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 18px; 
+        }
+        .user-name { font-size: 17px; font-weight: 700; color: #fff; }
+        .state-badge { 
+            padding: 4px 12px; border-radius: 20px; 
+            font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .state-badge.FOCUSED { background: rgba(0,230,118,0.15); color: #00e676; }
+        .state-badge.FATIGUED { background: rgba(255,82,82,0.15); color: #ff5252; }
+        .state-badge.DISTRACTED { background: rgba(255,152,0,0.15); color: #ff9800; }
+        .state-badge.CALIBRATING { background: rgba(150,150,150,0.15); color: #999; }
+        .state-badge.UNKNOWN { background: rgba(100,100,100,0.15); color: #666; }
+
+        /* Progress Bars */
+        .stat-row { margin-bottom: 12px; }
+        .stat-label { 
+            display: flex; justify-content: space-between; 
+            font-size: 12px; color: #888; margin-bottom: 5px; 
+        }
+        .stat-label .pct { font-weight: 700; }
+        .progress-bar { 
+            height: 6px; background: rgba(255,255,255,0.06); 
+            border-radius: 3px; overflow: hidden; 
+        }
+        .progress-fill { 
+            height: 100%; border-radius: 3px; 
+            transition: width 0.6s ease; 
+        }
+        .progress-fill.focus { background: linear-gradient(90deg, #00c853, #69f0ae); }
+        .progress-fill.fatigue { background: linear-gradient(90deg, #ff1744, #ff5252); }
+        .progress-fill.distraction { background: linear-gradient(90deg, #ff6d00, #ff9800); }
+
+        .warning-badge { 
+            display: inline-flex; align-items: center; gap: 4px; 
+            margin-top: 8px; padding: 4px 10px; border-radius: 6px;
+            background: rgba(255,82,82,0.1); color: #ff5252; 
+            font-size: 12px; font-weight: 600;
+        }
+
+        /* Alert Feed */
+        .alerts-section { 
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px; 
+            padding: 20px; 
+            display: flex; flex-direction: column;
+            max-height: calc(100vh - 260px);
+        }
+        .alerts-section h2 { 
+            font-size: 14px; font-weight: 600; color: #888; 
+            text-transform: uppercase; letter-spacing: 1px; 
+            margin-bottom: 14px; 
+            padding-bottom: 12px; 
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .alerts-feed { 
+            flex: 1; overflow-y: auto; 
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .alerts-feed::-webkit-scrollbar { width: 4px; }
+        .alerts-feed::-webkit-scrollbar-track { background: transparent; }
+        .alerts-feed::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+        .alert-item { 
+            background: rgba(255,60,60,0.08); 
+            border-left: 3px solid #ff5252;
+            border-radius: 0 8px 8px 0; 
+            padding: 12px 14px; 
+            font-size: 13px; 
+            color: #ccc;
+            animation: fadeIn 0.3s ease;
+        }
+        .alert-item .time { font-size: 10px; color: #555; margin-top: 4px; }
+        .alert-item strong { color: #ff8a80; }
+
+        .no-data { 
+            text-align: center; color: #444; font-size: 14px; 
+            padding: 40px 20px; 
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>👨‍🏫 <span>Live Classroom</span> Monitoring</h1>
+        <div class="header-actions">
+            <div class="ws-status">
+                <div class="ws-dot" id="ws-dot"></div>
+                <span id="ws-label">Connecting...</span>
+            </div>
+            <button class="btn-reset" onclick="window.location.href='/reset-database'">Reset All Data</button>
+        </div>
+    </div>
+
+    <!-- Class Overview Banner -->
+    <div class="overview-banner">
+        <div class="overview-card">
+            <div class="label">Active Users</div>
+            <div class="value users" id="total-users">0</div>
+        </div>
+        <div class="overview-card">
+            <div class="label">Avg. Focus Rate</div>
+            <div class="value focus" id="avg-focus">0%</div>
+        </div>
+        <div class="overview-card">
+            <div class="label">Avg. Fatigue Rate</div>
+            <div class="value fatigue" id="avg-fatigue">0%</div>
+        </div>
+        <div class="overview-card">
+            <div class="label">Avg. Distraction Rate</div>
+            <div class="value distraction" id="avg-distraction">0%</div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- User Cards -->
+        <div class="users-section">
+            <h2>Individual Student Monitoring</h2>
+            <div class="users-grid" id="users-grid">
+                <div class="no-data">Waiting for users to connect via detection system...</div>
+            </div>
+        </div>
+
+        <!-- Alert Feed -->
+        <div class="alerts-section">
+            <h2>🔔 Live Alert Feed</h2>
+            <div class="alerts-feed" id="alerts-feed">
+                <!-- Alerts injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ws = new WebSocket("ws://localhost:8000/ws/teacher");
+        const alertsFeed = document.getElementById("alerts-feed");
+        const usersGrid = document.getElementById("users-grid");
+        const wsDot = document.getElementById("ws-dot");
+        const wsLabel = document.getElementById("ws-label");
+
+        // Track user data locally
+        let usersData = {};
+
+        ws.onopen = function() {
+            wsDot.classList.add("connected");
+            wsLabel.textContent = "Connected";
+            wsLabel.style.color = "#00e676";
+            addAlert("system", "Dashboard connected. Waiting for detection data...");
+            // Start polling for initial data
+            fetchOverview();
+        };
+
+        ws.onclose = function() {
+            wsDot.classList.remove("connected");
+            wsLabel.textContent = "Disconnected";
+            wsLabel.style.color = "#ff5252";
+            addAlert("error", "WebSocket disconnected. Please refresh the page.");
+        };
+
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            if (data.type === "STATS_UPDATE") {
+                updateDashboard(data.data);
+            } else if (data.type === "CRITICAL_ALERT") {
+                addAlert("warning", `<strong>${data.student_name}</strong> triggered: ${data.latest_warning} (Total warnings: ${data.warning_count})`);
+            }
+        };
+
+        function updateDashboard(overview) {
+            // Update overview banner
+            document.getElementById("total-users").textContent = overview.total_users;
+            document.getElementById("avg-focus").textContent = overview.avg_focus_pct + "%";
+            document.getElementById("avg-fatigue").textContent = overview.avg_fatigue_pct + "%";
+            document.getElementById("avg-distraction").textContent = overview.avg_distraction_pct + "%";
+
+            // Update user cards
+            if (overview.users && overview.users.length > 0) {
+                usersGrid.innerHTML = "";
+                overview.users.forEach(user => {
+                    usersGrid.innerHTML += createUserCard(user);
+                });
+            }
+        }
+
+        function createUserCard(user) {
+            const state = user.current_state || "UNKNOWN";
+            return `
+                <div class="user-card">
+                    <div class="state-indicator ${state}"></div>
+                    <div class="user-card-header">
+                        <span class="user-name">${user.user_name}</span>
+                        <span class="state-badge ${state}">${state}</span>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label">
+                            <span>Focus</span>
+                            <span class="pct" style="color: #69f0ae">${user.focus_pct}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill focus" style="width: ${user.focus_pct}%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label">
+                            <span>Fatigue</span>
+                            <span class="pct" style="color: #ff5252">${user.fatigue_pct}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill fatigue" style="width: ${user.fatigue_pct}%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label">
+                            <span>Distraction</span>
+                            <span class="pct" style="color: #ff9800">${user.distraction_pct}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill distraction" style="width: ${user.distraction_pct}%"></div>
+                        </div>
+                    </div>
+                    ${user.total_warnings > 0 ? `<div class="warning-badge">⚠ ${user.total_warnings} warning(s)</div>` : ''}
+                </div>
+            `;
+        }
+
+        function addAlert(type, message) {
+            const el = document.createElement("div");
+            const now = new Date().toLocaleTimeString();
+            
+            if (type === "system") {
+                el.style.cssText = "color: #00e676; font-size: 13px; padding: 8px 0;";
+                el.innerHTML = `🟢 ${message}`;
+            } else if (type === "error") {
+                el.style.cssText = "color: #ff5252; font-size: 13px; padding: 8px 0;";
+                el.innerHTML = `🔴 ${message}`;
+            } else {
+                el.className = "alert-item";
+                el.innerHTML = `🚨 ${message}<div class="time">${now}</div>`;
+            }
+            
+            alertsFeed.insertBefore(el, alertsFeed.firstChild);
+            
+            // Limit to 50 alerts
+            while (alertsFeed.children.length > 50) {
+                alertsFeed.removeChild(alertsFeed.lastChild);
+            }
+        }
+
+        // Poll for overview data every 5 seconds as a fallback
+        function fetchOverview() {
+            fetch("/api/stats/overview")
+                .then(r => r.json())
+                .then(data => updateDashboard(data))
+                .catch(() => {});
+        }
+        setInterval(fetchOverview, 5000);
+    </script>
+</body>
+</html>

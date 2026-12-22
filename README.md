@@ -8,6 +8,8 @@ Built with Python, FastAPI, WebSockets, TensorFlow (MobileNetV2), Google MediaPi
 
 ## 1. Core Architecture & Features
 
+![FocusAI System Architecture](focusai_architecture.png)
+
 ### A. Real-Time Eye Fatigue & Focus Detection
 Supports both **browser webcam streaming** (via WebSockets inside the Student and Teacher dashboards) and a **standalone multi-user OpenCV desktop window** (`detect_fatigue.py`, up to 5 simultaneous faces):
 
@@ -127,6 +129,7 @@ Eye-Fatigue-and-Focus-Detection-System/
 │   ├── student_dashboard.html
 │   └── teacher_dashboard_new.html
 ├── plots/                      # Training & evaluation accuracy/loss charts
+├── focusai_architecture.png    # System architecture diagram
 ├── main.py                     # FastAPI app, auth, monitoring APIs & WebSockets
 ├── fatigue_engine.py           # Shared MediaPipe + MobileNetV2 eye-fatigue engine
 ├── detect_fatigue.py           # Standalone OpenCV multi-user webcam detector
